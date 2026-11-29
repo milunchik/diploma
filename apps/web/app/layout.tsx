@@ -1,12 +1,16 @@
 import type { Metadata } from 'next';
 import './globals.css';
+import './marketplace-interactions.css';
 
 export const metadata: Metadata = {
-  title: 'Full-stack monorepo',
-  description: 'Next.js frontend with a NestJS API',
+  title: 'Nexus Market',
+  description:
+    'A personalized marketplace prototype for buyers, sellers, and admins.',
 };
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default function RootLayout({
+  children,
+}: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en">
       <body>{children}</body>

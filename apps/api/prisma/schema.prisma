@@ -7,42 +7,904 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-enum Role{
+enum Role {
+  seller
   admin
-  user
+  buyer
+}
+
+enum UserStatus {
+  active
+  blocked
+}
+
+enum ProductStatus {
+  draft
+  pending
+  approved
+  rejected
+  archived
+}
+
+enum ReviewStatus {
+  pending
+  approved
+  rejected
+  hidden
+}
+
+enum CartStatus {
+  active
+  converted
+  abandoned
+}
+
+enum DeliveryMethod {
+  courier
+  pickup
+}
+
+enum OrderStatus {
+  pending
+  processing
+  shipped
+  out_of_delivery
+  completed
+  on_hold
+  cancelled
+  refunded
+}
+
+enum OfferType {
+  personalized
+  wishlist
+  abandoned_cart
+  category
+  new_customer
+  loyalty
+  bundle
+  limited_time
+}
+
+enum DiscountType {
+  percentage
+  fixed_amount
+}
+
+enum OfferStatus {
+  draft
+  published
+  disabled
+}
+
+enum EventType {
+  search
+  product_view
+  long_view
+  like
+  unlike
+  wishlist_add
+  wishlist_remove
+  cart_add
+  cart_remove
+  purchase
+  positive_review
+  negative_review
+  recommendation_impression
+  recommendation_click
+  recommendation_dismiss
+  recommendation_not_relevant
+  offer_impression
+  offer_click
+  offer_redeemed
+}
+
+enum RecommendationMethod {
+  popularity
+  content_based
+  collaborative
+  behavior_based
+  hybrid
+}
+
+enum RecommendationSurface {
+  home
+  catalog
+  search
+  similar_products
+  special_offers
+}
+
+enum RunStatus {
+  queued
+  running
+  completed
+  failed
+  cancelled
+}
+
+enum EvaluationCohort {
+  all_buyers
+  cold_start
+  active_buyers
+}
+
+enum InventoryChangeType {
+  initial
+  restock
+  purchase
+  cancellation
+  adjustment
 }
 
 model User {
-  id       Int   @id @default(autoincrement())
-  email    String @unique
-  password String
-  name     String
-  role    Role @default(user)
+  id           Int        @id @default(autoincrement())
+  email        String     @unique
+  passwordHash String
+  name         String     @db.VarChar(200)
+  phone        String?    @unique
+  role         Role       @default(buyer)
+  status       UserStatus @default(active)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
 
-  sessions Session[]
+  addresses             Address[]
+  store                 Store?
+  sessions              Session[]
+  preferences           UserPreferences?
+  interests             UserInterest[]
+  saved                 UserSaved[]
+  likes                 ProductLike[]
+  carts                 Cart[]
+  orders                Order[]
+  reviews               Review[]
+  reviewReplies         ReviewReply[]
+  events                UserEvent[]
+  recommendations       Recommendation[]
+  offers                Offer[]
+  offerRedemptions      OfferRedemption[]
+  statusChanges         OrderStatusHistory[]
+  segmentMemberships    CustomerSegmentMember[]
+  recommendationConfigs RecommendationConfig[]
 
-  created_at DateTime @default(now())
-  updated_at DateTime @updatedAt()
-
+  @@index([role, status])
   @@map("user")
 }
 
-model Session {
-  id                    Int      @id @default(autoincrement())
-  userId                Int      
-  refreshToken          String   @unique 
-  accessToken           String   @unique 
-  accessTokenExpiresAt  DateTime? 
-  refreshTokenExpiresAt DateTime? 
-  deviceId             String?   
-
-  createdAt DateTime @default(now()) 
-  updatedAt DateTime @updatedAt 
-
-  user User @relation(fields: [userId], references: [id])
+model Address {
+  id            Int      @id @default(autoincrement())
+  userId        Int
+  label         String?  @db.VarChar(100)
+  recipientName String   @db.VarChar(200)
+  phone         String   @db.VarChar(32)
+  countryCode   String   @db.Char(2)
+  city          String   @db.VarChar(100)
+  addressLine   String   @db.VarChar(300)
+  postalCode    String   @db.VarChar(20)
+  isDefault     Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
-  @@index([refreshToken])
-  @@index([deviceId])
+  @@map("address")
+}
+
+model Session {
+  id               Int       @id @default(autoincrement())
+  userId           Int
+  refreshTokenHash String    @unique
+  expiresAt        DateTime
+  revokedAt        DateTime?
+  lastUsedAt       DateTime?
+  deviceId         String?
+  userAgent        String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, revokedAt])
+  @@index([expiresAt])
   @@map("session")
+}
+
+model Store {
+  id           Int                 @id @default(autoincrement())
+  ownerId      Int                 @unique
+  name         String              @db.VarChar(200)
+  slug         String              @unique
+  description  String?             @db.Text
+  logoUrl      String?
+  isActive     Boolean             @default(true)
+  settings     Json?
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
+  owner        User                @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  products     Product[]
+  sellerOrders SellerOrder[]
+  offers       Offer[]
+  analytics    AnalyticsSnapshot[]
+
+  @@map("store")
+}
+
+model Category {
+  id        Int               @id @default(autoincrement())
+  title     String            @db.VarChar(200)
+  slug      String            @unique
+  parentId  Int?
+  isActive  Boolean           @default(true)
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+  parent    Category?         @relation("CategoryTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children  Category[]        @relation("CategoryTree")
+  products  ProductCategory[]
+  interests UserInterest[]
+  offers    OfferCategory[]
+
+  @@index([parentId])
+  @@map("category")
+}
+
+model Product {
+  id               Int                  @id @default(autoincrement())
+  storeId          Int
+  title            String               @db.VarChar(200)
+  slug             String               @unique
+  description      String               @db.Text
+  characteristics  Json                 @default("{}")
+  status           ProductStatus        @default(draft)
+  moderationReason String?
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @updatedAt
+  store            Store                @relation(fields: [storeId], references: [id], onDelete: Restrict)
+  categories       ProductCategory[]
+  images           ProductImage[]
+  variants         ProductVariant[]
+  saved            UserSaved[]
+  likes            ProductLike[]
+  reviews          Review[]
+  offers           OfferProduct[]
+  events           UserEvent[]
+  recommendations  RecommendationItem[]
+
+  @@index([storeId, status])
+  @@index([status, createdAt])
+  @@map("product")
+}
+
+model ProductCategory {
+  productId  Int
+  categoryId Int
+  product    Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  category   Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@id([productId, categoryId])
+  @@index([categoryId])
+  @@map("product_category")
+}
+
+model ProductImage {
+  id        Int     @id @default(autoincrement())
+  productId Int
+  url       String
+  altText   String?
+  position  Int     @default(0)
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([productId, position])
+  @@map("product_image")
+}
+
+// Every purchasable product has at least one variant, even without size/color options.
+// Price and stock have one authoritative source, not duplicated on Product.
+model ProductVariant {
+  id         Int         @id @default(autoincrement())
+  productId  Int
+  sku        String      @unique
+  options    Json        @default("{}")
+  price      Decimal     @db.Decimal(12, 2)
+  currency   String      @default("UAH") @db.Char(3)
+  isDefault  Boolean     @default(false)
+  isActive   Boolean     @default(true)
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+  product    Product     @relation(fields: [productId], references: [id], onDelete: Restrict)
+  inventory  Inventory?
+  cartItems  CartItem[]
+  orderItems OrderItem[]
+
+  @@index([productId, isActive])
+  @@index([price])
+  @@map("product_variant")
+}
+
+model Inventory {
+  variantId Int                @id
+  quantity  Int                @default(0)
+  updatedAt DateTime           @updatedAt
+  variant   ProductVariant     @relation(fields: [variantId], references: [id], onDelete: Restrict)
+  history   InventoryHistory[]
+
+  @@map("inventory")
+}
+
+model InventoryHistory {
+  id            Int                 @id @default(autoincrement())
+  variantId     Int
+  orderItemId   Int?
+  change        Int
+  quantityAfter Int
+  type          InventoryChangeType
+  createdAt     DateTime            @default(now())
+  inventory     Inventory           @relation(fields: [variantId], references: [variantId], onDelete: Restrict)
+  orderItem     OrderItem?          @relation(fields: [orderItemId], references: [id], onDelete: Restrict)
+
+  @@index([variantId, createdAt])
+  @@index([orderItemId])
+  @@map("inventory_history")
+}
+
+model UserSaved {
+  userId    Int
+  productId Int
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@id([userId, productId])
+  @@index([productId])
+  @@map("user_saved")
+}
+
+model ProductLike {
+  userId    Int
+  productId Int
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@id([userId, productId])
+  @@index([productId])
+  @@map("product_like")
+}
+
+model Cart {
+  id        Int        @id @default(autoincrement())
+  userId    Int
+  status    CartStatus @default(active)
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  user      User       @relation(fields: [userId], references: [id], onDelete: Restrict)
+  items     CartItem[]
+  order     Order?
+
+  @@index([userId, status])
+  @@map("cart")
+}
+
+model CartItem {
+  id        Int            @id @default(autoincrement())
+  cartId    Int
+  variantId Int
+  quantity  Int            @default(1)
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+  cart      Cart           @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  variant   ProductVariant @relation(fields: [variantId], references: [id], onDelete: Restrict)
+
+  @@unique([cartId, variantId])
+  @@index([variantId])
+  @@map("cart_item")
+}
+
+// Parent checkout; fulfillment status is derived from its seller orders.
+model Order {
+  id           Int           @id @default(autoincrement())
+  buyerId      Int
+  cartId       Int           @unique
+  checkoutKey  String
+  currency     String        @db.Char(3)
+  totalAmount  Decimal       @db.Decimal(14, 2)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  buyer        User          @relation(fields: [buyerId], references: [id], onDelete: Restrict)
+  cart         Cart          @relation(fields: [cartId], references: [id], onDelete: Restrict)
+  sellerOrders SellerOrder[]
+
+  @@unique([buyerId, checkoutKey])
+  @@index([buyerId, createdAt])
+  @@map("order")
+}
+
+model SellerOrder {
+  id              Int                  @id @default(autoincrement())
+  orderId         Int
+  storeId         Int
+  status          OrderStatus          @default(pending)
+  deliveryMethod  DeliveryMethod
+  deliveryAddress Json?
+  pickupDetails   Json?
+  comment         String?
+  subtotal        Decimal              @db.Decimal(14, 2)
+  discountAmount  Decimal              @default(0) @db.Decimal(14, 2)
+  deliveryFee     Decimal              @default(0) @db.Decimal(14, 2)
+  totalAmount     Decimal              @db.Decimal(14, 2)
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+  order           Order                @relation(fields: [orderId], references: [id], onDelete: Restrict)
+  store           Store                @relation(fields: [storeId], references: [id], onDelete: Restrict)
+  items           OrderItem[]
+  statusHistory   OrderStatusHistory[]
+
+  @@unique([orderId, storeId])
+  @@index([storeId, status, createdAt])
+  @@map("seller_order")
+}
+
+model OrderItem {
+  id               Int                @id @default(autoincrement())
+  sellerOrderId    Int
+  variantId        Int
+  productTitle     String
+  skuSnapshot      String
+  optionsSnapshot  Json               @default("{}")
+  unitPrice        Decimal            @db.Decimal(12, 2)
+  quantity         Int
+  discountAmount   Decimal            @default(0) @db.Decimal(14, 2)
+  lineTotal        Decimal            @db.Decimal(14, 2)
+  sellerOrder      SellerOrder        @relation(fields: [sellerOrderId], references: [id], onDelete: Restrict)
+  variant          ProductVariant     @relation(fields: [variantId], references: [id], onDelete: Restrict)
+  review           Review?
+  inventoryHistory InventoryHistory[]
+  offerRedemptions OfferRedemption[]
+
+  @@unique([sellerOrderId, variantId])
+  @@index([variantId])
+  @@map("order_item")
+}
+
+model OrderStatusHistory {
+  id            Int          @id @default(autoincrement())
+  sellerOrderId Int
+  changedById   Int?
+  fromStatus    OrderStatus?
+  toStatus      OrderStatus
+  reason        String?
+  createdAt     DateTime     @default(now())
+  sellerOrder   SellerOrder  @relation(fields: [sellerOrderId], references: [id], onDelete: Restrict)
+  changedBy     User?        @relation(fields: [changedById], references: [id], onDelete: SetNull)
+
+  @@index([sellerOrderId, createdAt])
+  @@map("order_status_history")
+}
+
+model Review {
+  id               Int          @id @default(autoincrement())
+  userId           Int
+  productId        Int
+  orderItemId      Int          @unique
+  isAnonymous      Boolean      @default(false)
+  rating           Int
+  text             String       @db.Text
+  status           ReviewStatus @default(pending)
+  moderationReason String?
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+  user             User         @relation(fields: [userId], references: [id], onDelete: Restrict)
+  product          Product      @relation(fields: [productId], references: [id], onDelete: Restrict)
+  orderItem        OrderItem    @relation(fields: [orderItemId], references: [id], onDelete: Restrict)
+  reply            ReviewReply?
+
+  @@index([productId, status, createdAt])
+  @@index([userId])
+  @@map("review")
+}
+
+model ReviewReply {
+  id        Int      @id @default(autoincrement())
+  reviewId  Int      @unique
+  authorId  Int
+  text      String   @db.Text
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  review    Review   @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  author    User     @relation(fields: [authorId], references: [id], onDelete: Restrict)
+
+  @@index([authorId])
+  @@map("review_reply")
+}
+
+model Offer {
+  id             Int               @id @default(autoincrement())
+  createdById    Int
+  storeId        Int?
+  title          String            @db.VarChar(200)
+  type           OfferType
+  status         OfferStatus       @default(draft)
+  discountType   DiscountType
+  discountValue  Decimal           @db.Decimal(12, 2)
+  currency       String?           @db.Char(3)
+  startAt        DateTime
+  endAt          DateTime
+  priority       Int               @default(0)
+  conditions     Json              @default("{}")
+  maxRedemptions Int?
+  maxPerUser     Int?
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+  createdBy      User              @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  store          Store?            @relation(fields: [storeId], references: [id], onDelete: Restrict)
+  products       OfferProduct[]
+  categories     OfferCategory[]
+  segments       OfferSegment[]
+  redemptions    OfferRedemption[]
+  events         UserEvent[]
+
+  @@index([storeId, status])
+  @@index([status, startAt, endAt])
+  @@index([createdById])
+  @@map("offer")
+}
+
+model OfferProduct {
+  offerId   Int
+  productId Int
+  offer     Offer   @relation(fields: [offerId], references: [id], onDelete: Cascade)
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@id([offerId, productId])
+  @@index([productId])
+  @@map("offer_product")
+}
+
+model OfferCategory {
+  offerId    Int
+  categoryId Int
+  offer      Offer    @relation(fields: [offerId], references: [id], onDelete: Cascade)
+  category   Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@id([offerId, categoryId])
+  @@index([categoryId])
+  @@map("offer_category")
+}
+
+model OfferRedemption {
+  id             Int       @id @default(autoincrement())
+  offerId        Int
+  userId         Int
+  orderItemId    Int
+  discountAmount Decimal   @db.Decimal(14, 2)
+  createdAt      DateTime  @default(now())
+  offer          Offer     @relation(fields: [offerId], references: [id], onDelete: Restrict)
+  user           User      @relation(fields: [userId], references: [id], onDelete: Restrict)
+  orderItem      OrderItem @relation(fields: [orderItemId], references: [id], onDelete: Restrict)
+
+  @@unique([offerId, orderItemId])
+  @@index([offerId, userId])
+  @@index([orderItemId])
+  @@map("offer_redemption")
+}
+
+// Personal preferences are distinct from the versioned global algorithm configuration.
+model UserPreferences {
+  userId                 Int      @id
+  personalizationEnabled Boolean  @default(true)
+  updatedAt              DateTime @updatedAt
+  user                   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_preferences")
+}
+
+model UserInterest {
+  userId     Int
+  categoryId Int
+  createdAt  DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category   Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@id([userId, categoryId])
+  @@index([categoryId])
+  @@map("user_interest")
+}
+
+// Unified event history: product views, searches, purchases and recommendation feedback.
+// eventKey must be stable across retries. Purchase/review events are server-generated.
+model UserEvent {
+  id                   BigInt              @id @default(autoincrement())
+  eventKey             String              @unique @db.Uuid
+  userId               Int
+  type                 EventType
+  productId            Int?
+  offerId              Int?
+  recommendationItemId Int?
+  searchQuery          String?
+  durationMs           Int?
+  context              Json?
+  occurredAt           DateTime            @db.Timestamptz(3)
+  createdAt            DateTime            @default(now()) @db.Timestamptz(3)
+  user                 User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product              Product?            @relation(fields: [productId], references: [id], onDelete: SetNull)
+  offer                Offer?              @relation(fields: [offerId], references: [id], onDelete: SetNull)
+  recommendationItem   RecommendationItem? @relation(fields: [recommendationItemId], references: [id], onDelete: SetNull)
+
+  @@index([userId, occurredAt])
+  @@index([productId, type, occurredAt])
+  @@index([type, occurredAt])
+  @@index([recommendationItemId, type])
+  @@index([offerId, type])
+  @@map("user_event")
+}
+
+// Singleton pointer to immutable published configuration; switch atomically.
+model PersonalizationSettings {
+  id             Int                  @id @default(1)
+  activeConfigId Int
+  enabled        Boolean              @default(true)
+  updatedAt      DateTime             @updatedAt
+  activeConfig   RecommendationConfig @relation(fields: [activeConfigId], references: [id], onDelete: Restrict)
+
+  @@map("personalization_settings")
+}
+
+model RecommendationConfig {
+  id                  Int                             @id @default(autoincrement())
+  version             Int                             @unique
+  createdById         Int?
+  method              RecommendationMethod            @default(hybrid)
+  contentWeight       Decimal                         @default(0.35) @db.Decimal(7, 6)
+  collaborativeWeight Decimal                         @default(0.30) @db.Decimal(7, 6)
+  popularityWeight    Decimal                         @default(0.10) @db.Decimal(7, 6)
+  behaviorWeight      Decimal                         @default(0.25) @db.Decimal(7, 6)
+  lookbackDays        Int                             @default(90)
+  decayHalfLifeDays   Int                             @default(30)
+  recommendationLimit Int                             @default(12)
+  minInteractions     Int                             @default(5)
+  longViewThresholdMs Int                             @default(30000)
+  publishedAt         DateTime?
+  createdAt           DateTime                        @default(now())
+  createdBy           User?                           @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  eventWeights        PersonalizationWeight[]
+  components          RecommendationConfigComponent[]
+  activeSettings      PersonalizationSettings[]
+  recommendations     Recommendation[]
+  experimentVariants  ExperimentVariant[]
+
+  @@map("recommendation_config")
+}
+
+model PersonalizationWeight {
+  configId  Int
+  eventType EventType
+  weight    Decimal              @db.Decimal(10, 4)
+  config    RecommendationConfig @relation(fields: [configId], references: [id], onDelete: Restrict)
+
+  @@id([configId, eventType])
+  @@map("personalization_weight")
+}
+
+model RecommendationConfigComponent {
+  configId       Int
+  method         RecommendationMethod
+  modelVersionId Int
+  config         RecommendationConfig @relation(fields: [configId], references: [id], onDelete: Restrict)
+  modelVersion   ModelVersion         @relation(fields: [modelVersionId], references: [id], onDelete: Restrict)
+
+  @@id([configId, method])
+  @@index([modelVersionId])
+  @@map("recommendation_config_component")
+}
+
+model Recommendation {
+  id             Int                   @id @default(autoincrement())
+  userId         Int?
+  configId       Int
+  surface        RecommendationSurface
+  servedMethod   RecommendationMethod
+  isPersonalized Boolean
+  context        Json?
+  fallbackReason String?
+  inferenceMs    Int?
+  generatedAt    DateTime              @default(now()) @db.Timestamptz(3)
+  user           User?                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  config         RecommendationConfig  @relation(fields: [configId], references: [id], onDelete: Restrict)
+  items          RecommendationItem[]
+
+  @@index([userId, surface, generatedAt])
+  @@index([configId, generatedAt])
+  @@map("recommendation")
+}
+
+model RecommendationItem {
+  id               Int            @id @default(autoincrement())
+  recommendationId Int
+  productId        Int
+  position         Int
+  score            Decimal        @db.Decimal(9, 6)
+  componentScores  Json?
+  explanation      Json?
+  recommendation   Recommendation @relation(fields: [recommendationId], references: [id], onDelete: Cascade)
+  product          Product        @relation(fields: [productId], references: [id], onDelete: Restrict)
+  events           UserEvent[]
+
+  @@unique([recommendationId, productId])
+  @@unique([recommendationId, position])
+  @@index([productId])
+  @@map("recommendation_item")
+}
+
+model DatasetVersion {
+  id           Int           @id @default(autoincrement())
+  name         String
+  version      String
+  sourceUri    String
+  checksum     String
+  metadata     Json          @default("{}")
+  createdAt    DateTime      @default(now())
+  trainingRuns TrainingRun[]
+  experiments  Experiment[]
+
+  @@unique([name, version])
+  @@map("dataset_version")
+}
+
+model Model {
+  id           Int                  @id @default(autoincrement())
+  method       RecommendationMethod
+  name         String               @unique
+  description  String?
+  createdAt    DateTime             @default(now())
+  versions     ModelVersion[]
+  trainingRuns TrainingRun[]
+
+  @@index([method])
+  @@map("model")
+}
+
+model ModelVersion {
+  id               Int                             @id @default(autoincrement())
+  modelId          Int
+  version          String
+  codeRevision     String
+  parameters       Json                            @default("{}")
+  artifactUri      String?
+  artifactChecksum String?
+  createdAt        DateTime                        @default(now())
+  model            Model                           @relation(fields: [modelId], references: [id], onDelete: Restrict)
+  trainingRun      TrainingRun?
+  configComponents RecommendationConfigComponent[]
+
+  @@unique([modelId, version])
+  @@map("model_version")
+}
+
+model TrainingRun {
+  id               Int            @id @default(autoincrement())
+  modelId          Int
+  datasetVersionId Int
+  outputVersionId  Int?           @unique
+  status           RunStatus      @default(queued)
+  parameters       Json           @default("{}")
+  trainUntil       DateTime       @db.Timestamptz(3)
+  seed             Int
+  codeRevision     String
+  metrics          Json?
+  error            String?
+  createdAt        DateTime       @default(now())
+  startedAt        DateTime?
+  finishedAt       DateTime?
+  model            Model          @relation(fields: [modelId], references: [id], onDelete: Restrict)
+  datasetVersion   DatasetVersion @relation(fields: [datasetVersionId], references: [id], onDelete: Restrict)
+  outputVersion    ModelVersion?  @relation(fields: [outputVersionId], references: [id], onDelete: Restrict)
+
+  @@index([modelId, status])
+  @@index([datasetVersionId])
+  @@map("training_run")
+}
+
+model Experiment {
+  id               Int                 @id @default(autoincrement())
+  name             String
+  hypothesis       String              @db.Text
+  datasetVersionId Int
+  trainUntil       DateTime            @db.Timestamptz(3)
+  validationUntil  DateTime            @db.Timestamptz(3)
+  testUntil        DateTime            @db.Timestamptz(3)
+  protocol         Json
+  seed             Int
+  codeRevision     String
+  status           RunStatus           @default(queued)
+  createdAt        DateTime            @default(now())
+  startedAt        DateTime?
+  finishedAt       DateTime?
+  datasetVersion   DatasetVersion      @relation(fields: [datasetVersionId], references: [id], onDelete: Restrict)
+  variants         ExperimentVariant[]
+
+  @@index([datasetVersionId])
+  @@map("experiment")
+}
+
+model ExperimentVariant {
+  id           Int                  @id @default(autoincrement())
+  experimentId Int
+  configId     Int
+  name         String
+  experiment   Experiment           @relation(fields: [experimentId], references: [id], onDelete: Restrict)
+  config       RecommendationConfig @relation(fields: [configId], references: [id], onDelete: Restrict)
+  results      ExperimentResult[]
+
+  @@unique([experimentId, name])
+  @@index([configId])
+  @@map("experiment_variant")
+}
+
+model ExperimentResult {
+  id             Int               @id @default(autoincrement())
+  variantId      Int
+  cohort         EvaluationCohort
+  k              Int
+  precision      Decimal           @db.Decimal(9, 8)
+  recall         Decimal           @db.Decimal(9, 8)
+  ndcg           Decimal           @db.Decimal(9, 8)
+  coverage       Decimal?          @db.Decimal(9, 8)
+  meanLatencyMs  Decimal           @db.Decimal(14, 4)
+  evaluatedUsers Int
+  details        Json?
+  createdAt      DateTime          @default(now())
+  variant        ExperimentVariant @relation(fields: [variantId], references: [id], onDelete: Restrict)
+
+  @@unique([variantId, cohort, k])
+  @@map("experiment_result")
+}
+
+model CustomerSegment {
+  id          Int                     @id @default(autoincrement())
+  key         String                  @unique
+  name        String
+  description String?
+  definition  Json?
+  computedAt  DateTime?
+  members     CustomerSegmentMember[]
+  offers      OfferSegment[]
+
+  @@map("customer_segment")
+}
+
+model CustomerSegmentMember {
+  segmentId  Int
+  userId     Int
+  assignedAt DateTime        @default(now())
+  segment    CustomerSegment @relation(fields: [segmentId], references: [id], onDelete: Cascade)
+  user       User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([segmentId, userId])
+  @@index([userId])
+  @@map("customer_segment_member")
+}
+
+model OfferSegment {
+  offerId   Int
+  segmentId Int
+  offer     Offer           @relation(fields: [offerId], references: [id], onDelete: Cascade)
+  segment   CustomerSegment @relation(fields: [segmentId], references: [id], onDelete: Cascade)
+
+  @@id([offerId, segmentId])
+  @@index([segmentId])
+  @@map("offer_segment")
+}
+
+// scopeKey is 'platform' or 'store:<id>'; storeId must match (service invariant).
+model AnalyticsSnapshot {
+  id          Int      @id @default(autoincrement())
+  scopeKey    String
+  storeId     Int?
+  periodStart DateTime @db.Timestamptz(3)
+  periodEnd   DateTime @db.Timestamptz(3)
+  metrics     Json
+  createdAt   DateTime @default(now())
+  store       Store?   @relation(fields: [storeId], references: [id], onDelete: Restrict)
+
+  @@unique([scopeKey, periodStart, periodEnd])
+  @@index([storeId, periodStart])
+  @@map("analytics_snapshot")
 }
