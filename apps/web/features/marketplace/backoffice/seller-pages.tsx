@@ -5,6 +5,7 @@ import { Metrics, MiniTable } from '../../../components/ui';
 import { StoreBody } from './store-page';
 import { TableBody } from './table-body';
 import { marketplaceService } from '../services';
+import { SellerProductsPage } from './seller-products-page';
 
 export function SellerBody({
   pathname,
@@ -17,7 +18,9 @@ export function SellerBody({
   const products = marketplaceService.getProducts();
   if (pathname === '/seller/store') return <StoreBody notify={notify} />;
   if (pathname === '/seller/products')
-    return <TableBody heading="Products" rows={adminRows} notify={notify} />;
+    return (
+      <SellerProductsPage products={products.slice(0, 5)} notify={notify} />
+    );
   if (pathname === '/seller/orders')
     return (
       <TableBody

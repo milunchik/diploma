@@ -49,20 +49,18 @@ export function CartCheckoutPage({
   }
 
   return (
-    <main className="page">
-      <div className="page-title">
-        <div>
-          <p className="eyebrow">Your bag</p>
-          <h1>Shopping cart</h1>
-        </div>
-        <span className="muted">{items.length} items</span>
-      </div>
+    <main className="page cart-page">
+      <header className="cart-heading">
+        <p className="eyebrow">Cart</p>
+        <h1>Your cart</h1>
+      </header>
       {items.length ? (
-        <div className="detail-grid">
+        <div className="cart-layout">
           <CartItems items={items} cart={cart} setCart={setCart} />
           <OrderSummary
             total={total}
-            actionLabel="Continue to checkout"
+            itemCount={items.length}
+            actionLabel="Checkout"
             onAction={() => go(marketplaceRoutes.checkout)}
           />
         </div>

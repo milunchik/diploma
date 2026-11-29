@@ -1,74 +1,31 @@
 'use client';
 
-import { useState } from 'react';
-import { money } from '../../../lib/marketplace-data';
-import { Status } from '../../../components/ui';
+import { OrderCard } from '../components/marketplace-components';
 import { marketplaceService } from '../services';
+import { money } from '../../../lib/marketplace-data';
 
-export function OrdersPage({ notify }: { notify: (m: string) => void }) {
-  const [open, setOpen] = useState<string | null>(null);
+type OrderItem = { productIndex: number; quantity: number; reviewed?: boolean };
+type OrderView = { id: string; date: string; status: 'Shipped' | 'Completed'; items: OrderItem[] };
+
+const orders: OrderView[] = [
+  { id: 'ORD-1042', date: '2026-11-03', status: 'Shipped', items: [{ productIndex: 0, quantity: 1 }, { productIndex: 1, quantity: 1 }] },
+  { id: 'ORD-1031', date: '2026-10-18', status: 'Completed', items: [{ productIndex: 3, quantity: 2 }, { productIndex: 5, quantity: 4 }] },
+  { id: 'ORD-1017', date: '2026-09-29', status: 'Completed', items: [{ productIndex: 6, quantity: 1, reviewed: true }] },
+];
+
+export function OrdersPage({ notify }: { notify: (message: string) => void }) {
   const products = marketplaceService.getProducts();
-  return (
-    <main className="page">
-      <div className="page-title">
-        <div>
-          <p className="eyebrow">Your purchases</p>
-          <h1>Orders</h1>
-        </div>
-        <button
-          className="button outline"
-          onClick={() => notify('Order history is up to date')}
-        >
-          Download history
-        </button>
-      </div>
-      {['NM-2408', 'NM-2396', 'NM-2371'].map((id, i) => (
-        <div className="panel" key={id}>
-          <div className="section-head">
-            <div>
-              <b>{id}</b>
-              <p className="muted">
-                {['28 Nov 2026', '16 Nov 2026', '04 Nov 2026'][i]} ·{' '}
-                {i === 2 ? '2 stores' : '1 store'}
-              </p>
-            </div>
-            <div>
-              <Status>
-                {i === 0 ? 'Processing' : i === 1 ? 'Completed' : 'Shipped'}
-              </Status>
-              <button
-                className="button ghost"
-                onClick={() => setOpen(open === id ? null : id)}
-              >
-                {open === id ? 'Hide' : 'Details'}⌄
-              </button>
-            </div>
-          </div>
-          {open === id ? (
-            <>
-              <div className="cart-row">
-                <img src={products[i].image} alt="" />
-                <div>
-                  <b>{products[i].title}</b>
-                  <p className="muted">Qty 1 · {products[i].colors[0]}</p>
-                </div>
-                <span>Historical price</span>
-                <b>{money(products[i].price)}</b>
-              </div>
-              <p className="muted">
-                Delivery: Courier · Kyiv · Order timeline: placed → processing →
-                shipped
-              </p>
-              <button
-                className="button secondary"
-                onClick={() => notify('Review dialog opened')}
-              >
-                Write a review
-              </button>
-            </>
-          ) : null}
-        </div>
-      ))}
-    </main>
-  );
+  return <main className="page orders-page">
+    <header className="orders-heading"><p className="eyebrow">Orders</p><h1>Your orders</h1><p>Track status and review what you bought.</p></header>
+    <div className="orders-list">{orders.map(order => {
+      const total = order.items.reduce((sum, item) => sum + products[item.productIndex].price * item.quantity, 0);
+      return <OrderCard key={order.id} id={order.id} date={order.date} status={order.status} total={money(total)}>
+        <div className="order-items">{order.items.map(item => {
+          const product = products[item.productIndex];
+          const reviewEligible = order.status === 'Completed' && !item.reviewed;
+          return <div className="order-product" key={`${order.id}-${product.id}`}><img src={product.image} alt="" /><div className="order-product-copy"><b>{product.title}</b><span>{money(product.price)} · Qty {item.quantity}</span></div>{reviewEligible ? <button type="button" className="review-button" onClick={() => notify(`Review form opened for ${product.title}`)}>Leave review</button> : item.reviewed ? <span className="reviewed-label">Reviewed</span> : null}</div>;
+        })}</div>
+      </OrderCard>;
+    })}</div>
+  </main>;
 }

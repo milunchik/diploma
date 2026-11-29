@@ -6,8 +6,7 @@ import { marketplaceService } from '../services';
 
 export function AccountSidebar({ section }: { section: string | undefined }) {
   return (
-    <aside className="panel">
-      <p className="eyebrow">Account</p>
+    <nav className="account-tabs" aria-label="Account sections">
       {[
         ['profile', 'Profile'],
         ['addresses', 'Addresses'],
@@ -15,14 +14,14 @@ export function AccountSidebar({ section }: { section: string | undefined }) {
         ['personalization', 'Personalization'],
       ].map(([key, label]) => (
         <a
-          className={`side-link ${section === key ? 'active' : ''}`}
+          className={`account-tab ${section === key ? 'active' : ''}`}
           href={`/shop/account/${key}`}
           key={key}
         >
           {label}
         </a>
       ))}
-    </aside>
+    </nav>
   );
 }
 
@@ -34,19 +33,20 @@ export function ProfilePanel({
   const [saved, setSaved] = useState(false);
 
   return (
-    <div className="panel">
+    <section className="panel account-panel">
+      <h2>Profile</h2>
       <div className="form-grid">
         <label className="field">
-          Name
-          <input defaultValue="Alex Morgan" />
+          Full name
+          <input defaultValue="Olena Kovalenko" />
         </label>
         <label className="field">
           Email
-          <input defaultValue="alex@example.com" type="email" />
+          <input defaultValue="olena.k@example.com" type="email" />
         </label>
         <label className="field">
           Phone
-          <input defaultValue="+380 67 123 45 67" />
+          <input defaultValue="+380 00 000 00 00" />
         </label>
       </div>
       <div className="form-actions">
@@ -66,7 +66,7 @@ export function ProfilePanel({
           Your profile changes have been saved locally.
         </div>
       ) : null}
-    </div>
+    </section>
   );
 }
 

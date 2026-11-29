@@ -18,24 +18,43 @@ export function BackofficeScreen({
   notify: (m: string) => void;
 }) {
   const title = getBackofficeTitle(pathname);
+  const isSeller = role === 'seller';
+  const isSellerProducts = isSeller && pathname === '/seller/products';
+  const isAdminPersonalization =
+    role === 'admin' && pathname === '/admin/personalization';
   return (
-    <div className="layout-with-sidebar">
+    <div
+      className={`layout-with-sidebar ${isSeller ? 'seller-layout' : 'admin-layout'}`}
+    >
       <Sidebar role={role} pathname={pathname} go={go} />
-      <main className="dashboard">
-        <div className="page-title">
-          <div>
-            <p className="eyebrow">
-              {role === 'seller' ? 'North Studio' : 'Nexus Market'}
-            </p>
-            <h1 style={{ textTransform: 'capitalize' }}>{title}</h1>
+      <main
+        className={`dashboard ${isSeller ? 'seller-dashboard' : 'admin-dashboard'}`}
+      >
+        {isAdminPersonalization ? null : (
+          <div className={isSeller ? 'seller-page-title' : 'page-title'}>
+            <div>
+              <p className="eyebrow">
+                {isSeller ? 'Seller cabinet' : 'Nexus Market'}
+              </p>
+              <h1 style={{ textTransform: 'capitalize' }}>{title}</h1>
+              {isSellerProducts ? <p>5 products in your store</p> : null}
+            </div>
+            {!isSeller || isSellerProducts ? (
+              <button
+                className={isSeller ? 'seller-add-button' : 'button'}
+                onClick={() => notify('Action opened in local demo')}
+              >
+                {isSeller ? (
+                  <>
+                    <span aria-hidden="true">＋</span> Add product
+                  </>
+                ) : (
+                  'Create new'
+                )}
+              </button>
+            ) : null}
           </div>
-          <button
-            className="button"
-            onClick={() => notify('Action opened in local demo')}
-          >
-            {role === 'seller' ? 'Add product' : 'Create new'}
-          </button>
-        </div>
+        )}
         {role === 'seller' ? (
           <SellerBody pathname={pathname} notify={notify} />
         ) : (

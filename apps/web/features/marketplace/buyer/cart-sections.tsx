@@ -2,23 +2,25 @@ import { money, type Product } from '../../../lib/marketplace-data';
 
 export function OrderSummary({
   total,
+  itemCount,
   actionLabel,
   onAction,
 }: {
   total: number;
+  itemCount?: number;
   actionLabel: string;
   onAction: () => void;
 }) {
   return (
-    <aside className="summary">
+    <aside className="summary cart-summary">
       <h2>Order summary</h2>
       <div className="summary-line">
-        <span>Subtotal</span>
+        <span>{itemCount === undefined ? 'Subtotal' : `Items (${itemCount})`}</span>
         <b>{money(total)}</b>
       </div>
       <div className="summary-line">
         <span>Delivery</span>
-        <b>Free</b>
+        <b>Free (sample)</b>
       </div>
       <div className="summary-line total">
         <span>Total</span>
@@ -26,8 +28,7 @@ export function OrderSummary({
       </div>
       <button
         type="button"
-        className="button"
-        style={{ width: '100%', marginTop: 15 }}
+        className="button cart-checkout-button"
         onClick={onAction}
       >
         {actionLabel}
@@ -46,13 +47,13 @@ export function CartItems({
   setCart: (value: number[]) => void;
 }) {
   return (
-    <div className="panel">
+    <div className="cart-items-card">
       {items.map((product) => (
         <div className="cart-row" key={product.id}>
-          <img src={product.image} alt="" />
-          <div>
+          <img src={product.image} alt={product.title} />
+          <div className="cart-product-copy">
             <b>{product.title}</b>
-            <p className="muted">{product.store} · Default variant</p>
+            <p className="muted">{product.store}</p>
           </div>
           <div className="qty">
             <button type="button" aria-label="Decrease quantity">
@@ -66,11 +67,13 @@ export function CartItems({
           <b className="cart-price">{money(product.price)}</b>
           <button
             type="button"
-            className="button ghost"
+            className="cart-remove"
             aria-label={`Remove ${product.title}`}
             onClick={() => setCart(cart.filter((id) => id !== product.id))}
           >
-            ×
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5" />
+            </svg>
           </button>
         </div>
       ))}

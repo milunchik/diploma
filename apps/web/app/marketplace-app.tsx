@@ -1,7 +1,7 @@
 'use client';
 
 import { usePathname, useRouter } from 'next/navigation';
-import { BackofficeNav, BuyerNav } from '../components/layout';
+import { BuyerNav } from '../components/layout';
 import { BackofficeScreen } from '../features/marketplace/backoffice/backoffice-screen';
 import { BuyerScreen } from '../features/marketplace/buyer/buyer-screen';
 import { useMarketplaceState } from '../features/marketplace/hooks/use-marketplace-state';
@@ -29,9 +29,7 @@ export function MarketplaceApp() {
 
   return (
     <div className="app-shell">
-      {isUiKit || isWelcome ? null : isBackoffice ? (
-        <BackofficeNav role={role} />
-      ) : (
+      {isUiKit || isWelcome || isBackoffice ? null : (
         <BuyerNav cartCount={cart.length} savedCount={saved.length} go={go} />
       )}
       {isWelcome ? <RoleSelectionPage go={go} /> : isUiKit ? <UiKitPreview notify={notify} /> : isBackoffice ? (

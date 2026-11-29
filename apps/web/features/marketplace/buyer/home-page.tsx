@@ -3,6 +3,7 @@
 import { marketplaceService } from '../services';
 import { PreferenceDialog, ProductGrid, RecommendationReason } from '../components/marketplace-components';
 import { useState } from 'react';
+import { HomeProductSection } from './home-product-section';
 
 export function HomePage({
   go,
@@ -29,6 +30,25 @@ export function HomePage({
     if (typeof window === 'undefined') return false;
     return !window.sessionStorage.getItem('nexus-preferences-seen');
   });
+  const toggleLike = (id: number) =>
+    setLiked(
+      liked.includes(id)
+        ? liked.filter((item) => item !== id)
+        : [...liked, id],
+    );
+  const toggleSave = (id: number) => {
+    const isSaved = saved.includes(id);
+    setSaved(
+      isSaved ? saved.filter((item) => item !== id) : [...saved, id],
+    );
+    notify(isSaved ? 'Removed from wishlist' : 'Saved to wishlist');
+  };
+  const addToCart = (id: number) => {
+    setCart(cart.includes(id) ? cart : [...cart, id]);
+    notify(cart.includes(id) ? 'Already in cart' : 'Added to cart');
+  };
+  const openProduct = (product: (typeof products)[number]) =>
+    go(`/shop/product/${product.slug}`);
 
   return (
     <main className="page">
@@ -64,8 +84,40 @@ export function HomePage({
             View all →
           </button>
         </div>
-        <ProductGrid items={products.slice(0, 4)} liked={liked} saved={saved} onLike={id => setLiked(liked.includes(id) ? liked.filter(item => item !== id) : [...liked, id])} onSave={id => { setSaved(saved.includes(id) ? saved.filter(item => item !== id) : [...saved, id]); notify(saved.includes(id) ? 'Removed from wishlist' : 'Saved to wishlist'); }} onAdd={id => { setCart([...cart, id]); notify('Added to cart'); }} onOpen={product => go(`/shop/product/${product.slug}`)} />
+        <ProductGrid
+          items={products.slice(0, 4)}
+          liked={liked}
+          saved={saved}
+          onLike={toggleLike}
+          onSave={toggleSave}
+          onAdd={addToCart}
+          onOpen={openProduct}
+        />
       </section>
+      <HomeProductSection
+        eyebrow="History"
+        title="Recently viewed"
+        items={products.slice(4, 8)}
+        liked={liked}
+        saved={saved}
+        onLike={toggleLike}
+        onSave={toggleSave}
+        onAdd={addToCart}
+        onOpen={openProduct}
+        onSeeAll={() => go('/shop/account/history')}
+      />
+      <HomeProductSection
+        eyebrow="Across the marketplace"
+        title="Popular products"
+        items={[products[1], products[3], products[0], products[6]]}
+        liked={liked}
+        saved={saved}
+        onLike={toggleLike}
+        onSave={toggleSave}
+        onAdd={addToCart}
+        onOpen={openProduct}
+        onSeeAll={() => go('/shop/catalog')}
+      />
       <section className="section">
         <div className="section-head">
           <h2>Offers for you</h2>

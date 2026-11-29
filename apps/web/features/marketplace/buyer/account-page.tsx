@@ -16,36 +16,24 @@ export function AccountPage({
   notify: (message: string) => void;
 }) {
   const section = pathname.split('/').pop();
-  const title =
-    section === 'addresses'
-      ? 'Addresses'
-      : section === 'history'
-        ? 'Browsing history'
-        : section === 'personalization'
-          ? 'Personalization'
-          : 'Profile';
-
   return (
-    <main className="page">
-      <div className="layout-with-sidebar">
-        <AccountSidebar section={section} />
-        <div>
-          <div className="page-title">
-            <div>
-              <p className="eyebrow">Your settings</p>
-              <h1>{title}</h1>
-            </div>
-          </div>
-          {section === 'addresses' ? (
-            <AddressBook notify={notify} />
-          ) : section === 'history' ? (
-            <BrowsingHistory notify={notify} />
-          ) : section === 'personalization' ? (
-            <PersonalizationPreferences notify={notify} />
-          ) : (
-            <ProfilePanel notify={notify} />
-          )}
-        </div>
+    <main className="page account-page">
+      <header className="account-heading">
+        <p className="eyebrow">Account</p>
+        <h1>Olena Kovalenko</h1>
+        <p>Sample buyer profile</p>
+      </header>
+      <AccountSidebar section={section} />
+      <div className="account-content">
+        {section === 'addresses' ? (
+          <AddressBook notify={notify} />
+        ) : section === 'history' ? (
+          <BrowsingHistory notify={notify} />
+        ) : section === 'personalization' ? (
+          <PersonalizationPreferences notify={notify} />
+        ) : (
+          <ProfilePanel notify={notify} />
+        )}
       </div>
     </main>
   );
