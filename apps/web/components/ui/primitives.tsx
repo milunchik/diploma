@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from 'react';
+import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from 'react';
 
 export function Button({ variant = 'primary', className = '', ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'secondary' | 'outline' | 'ghost' }) {
   return <button type="button" className={`button ${variant} ${className}`} {...props} />;
@@ -46,11 +46,54 @@ export function Tabs({ items, active, onChange }: { items: string[]; active: str
   return <div className="kit-tabs" role="tablist">{items.map(item => <button type="button" role="tab" aria-selected={active === item} className={active === item ? 'active' : ''} onClick={() => onChange(item)} key={item}>{item}</button>)}</div>;
 }
 
-export function Dialog({ open, title, eyebrow, children, onClose, footer }: { open: boolean; title: string; eyebrow?: string; children: ReactNode; onClose: () => void; footer?: ReactNode }) {
+export function Dialog({ open, title, eyebrow, description, children, onClose, footer, size = 'medium' }: { open: boolean; title: string; eyebrow?: string; description?: string; children: ReactNode; onClose: () => void; footer?: ReactNode; size?: 'small' | 'medium' | 'large' | 'extra-large' }) {
   const closeRef = useRef<HTMLButtonElement>(null);
-  useEffect(() => { if (open) closeRef.current?.focus(); }, [open]);
+  const dialogRef = useRef<HTMLElement>(null);
+  const restoreFocusRef = useRef<HTMLElement | null>(null);
+  const onCloseRef = useRef(onClose);
+  const titleId = useId();
+  const descriptionId = useId();
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+  useEffect(() => {
+    if (!open) return;
+    restoreFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    closeRef.current?.focus();
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        onCloseRef.current();
+        return;
+      }
+      if (event.key !== 'Tab' || !dialogRef.current) return;
+      const focusable = Array.from(dialogRef.current.querySelectorAll<HTMLElement>('button, input, select, textarea, a[href], [tabindex]:not([tabindex="-1"])')).filter(element => !element.hasAttribute('disabled'));
+      if (!focusable.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      document.body.style.overflow = previousOverflow;
+      restoreFocusRef.current?.focus();
+    };
+  }, [open]);
   if (!open) return null;
-  return <div className="kit-dialog-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}><section className="kit-dialog" role="dialog" aria-modal="true" aria-labelledby="kit-dialog-title"><button ref={closeRef} type="button" className="kit-dialog-close" aria-label="Close dialog" onClick={onClose}>×</button>{eyebrow ? <p className="eyebrow">{eyebrow}</p> : null}<h2 id="kit-dialog-title">{title}</h2><div>{children}</div>{footer ? <footer>{footer}</footer> : null}</section></div>;
+  return <div className="kit-dialog-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}><section ref={dialogRef} className={`kit-dialog kit-dialog-${size}`} role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={description ? descriptionId : undefined}><button ref={closeRef} type="button" className="kit-dialog-close" aria-label="Close dialog" onClick={onClose}>×</button>{eyebrow ? <p className="eyebrow">{eyebrow}</p> : null}<h2 id={titleId}>{title}</h2>{description ? <p id={descriptionId} className="kit-dialog-description">{description}</p> : null}<div>{children}</div>{footer ? <footer>{footer}</footer> : null}</section></div>;
+}
+
+export function ConfirmationDialog({ open, eyebrow, title, description, confirmLabel, destructive = false, onClose, onConfirm }: { open: boolean; eyebrow?: string; title: string; description: string; confirmLabel: string; destructive?: boolean; onClose: () => void; onConfirm: () => void }) {
+  return <Dialog open={open} eyebrow={eyebrow} title={title} description={description} onClose={onClose} size="small" footer={<><Button variant="secondary" onClick={onClose}>Cancel</Button><Button className={destructive ? 'button-danger' : ''} onClick={onConfirm}>{confirmLabel}</Button></>}><p className="kit-dialog-confirmation-copy">This action is handled locally in the frontend demo.</p></Dialog>;
 }
 
 export function Card({ children, className = '' }: { children: ReactNode; className?: string }) { return <section className={`kit-card ${className}`}>{children}</section>; }

@@ -7,6 +7,7 @@ export {
   Button,
   Card,
   Checkbox,
+  ConfirmationDialog,
   Dialog,
   EmptyState,
   ErrorState,

@@ -6,7 +6,7 @@ export function MiniTable({
   action,
 }: {
   rows: Row[];
-  action?: (label: string) => void;
+  action?: (row: Row) => void;
 }) {
   return (
     <div className="table-wrap">
@@ -36,7 +36,7 @@ export function MiniTable({
                   <button
                     type="button"
                     className="button ghost small"
-                    onClick={() => action(row.value)}
+                    onClick={() => action(row)}
                   >
                     {row.value}
                   </button>
