@@ -24,7 +24,7 @@ export class PrismaUserPreferencesRepository extends UserPreferencesRepository {
       include: { category: { select: { id: true, title: true, slug: true } } },
       orderBy: { category: { title: 'asc' } },
     });
-    return { ...preferences, interests };
+    return { ...preferences, interests, categoryIds: interests.map((interest) => interest.categoryId) };
   }
 
   async update(
@@ -67,7 +67,7 @@ export class PrismaUserPreferencesRepository extends UserPreferencesRepository {
         include: { category: { select: { id: true, title: true, slug: true } } },
         orderBy: { category: { title: 'asc' } },
       });
-      return { ...preferences, interests };
+      return { ...preferences, interests, categoryIds: interests.map((interest) => interest.categoryId) };
     });
   }
 }

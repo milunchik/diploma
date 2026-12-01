@@ -2,6 +2,7 @@ import type { Category, UserPreferences } from '@prisma/client';
 
 export type UserPreferencesRecord = UserPreferences & {
   interests: Array<{ userId: number; categoryId: number; createdAt: Date; category: Pick<Category, 'id' | 'title' | 'slug'> }>;
+  categoryIds: number[];
 };
 
 export abstract class UserPreferencesRepository {
