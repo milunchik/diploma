@@ -13,7 +13,3 @@ export type BuyerCollectionProps = BuyerPageProps & {
   setCart: NumberSetter;
 };
 
-export type BuyerProductProps = BuyerCollectionProps & {
-  saved: number[];
-  setSaved: NumberSetter;
-};

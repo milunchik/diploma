@@ -4,6 +4,9 @@ import { Metrics, MiniTable, Status } from '../../../components/ui';
 import { SettingsBody } from './settings-page';
 import { TableBody } from './table-body';
 import { marketplaceService } from '../services';
+import { CategoriesPage } from './categories-page';
+import { AdminReviewPage } from './admin-review-page';
+import { AdminOfferPage } from './admin-offer-page';
 
 export function AdminBody({
   pathname,
@@ -13,6 +16,9 @@ export function AdminBody({
   notify: (m: string) => void;
 }) {
   const adminRows = marketplaceService.getAdminRows();
+  if (pathname === '/admin/categories') return <CategoriesPage notify={notify} />;
+  if (pathname === '/admin/reviews') return <AdminReviewPage />;
+  if (pathname === '/admin/offers') return <AdminOfferPage notify={notify} />;
   if (pathname === '/admin')
     return (
       <>

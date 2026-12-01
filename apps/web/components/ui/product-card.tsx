@@ -3,9 +3,7 @@ import type { Product } from '../../lib/marketplace-data';
 type ProductCardProps = {
   product: Product;
   liked: boolean;
-  saved: boolean;
   onLike: () => void;
-  onSave: () => void;
   onAdd: () => void;
   onOpen: () => void;
 };

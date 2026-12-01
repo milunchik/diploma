@@ -5,6 +5,7 @@ export type Product = {
   title: string;
   slug: string;
   category: string;
+  categoryId?: number;
   store: string;
   price: number;
   oldPrice?: number;

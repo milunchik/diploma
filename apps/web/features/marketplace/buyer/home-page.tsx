@@ -2,50 +2,61 @@
 
 import { marketplaceService } from '../services';
 import { PreferenceDialog, ProductGrid, RecommendationReason } from '../components/marketplace-components';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { HomeProductSection } from './home-product-section';
+import { categoryApi, cartApi, eventApi, likeApi, offerApi } from '../services/api-services';
+import { getApiErrorMessage } from '../../../lib/api/errors';
+import type { AuthUser, Category } from '../../../lib/api/types';
+import type { Offer } from '../../../lib/api/types';
+
+function getGreeting() {
+  const hours = new Date().getHours();
+  if (hours >= 4 && hours < 12) return 'Good morning';
+  if (hours >= 12 && hours <= 18) return 'Good afternoon';
+  return 'Good evening';
+}
 
 export function HomePage({
   go,
   liked,
   setLiked,
-  saved,
-  setSaved,
   cart,
   setCart,
   notify,
+  user,
 }: {
   go: (p: string) => void;
   liked: number[];
   setLiked: (v: number[]) => void;
-  saved: number[];
-  setSaved: (v: number[]) => void;
   cart: number[];
   setCart: (v: number[]) => void;
   notify: (m: string) => void;
+  user: AuthUser;
 }) {
   const products = marketplaceService.getProducts();
-  const categories = marketplaceService.getCategories();
+  const [categories, setCategories] = useState<Category[]>([]);
   const [showPreferences, setShowPreferences] = useState(() => {
     if (typeof window === 'undefined') return false;
     return !window.sessionStorage.getItem('nexus-preferences-seen');
   });
-  const toggleLike = (id: number) =>
-    setLiked(
-      liked.includes(id)
-        ? liked.filter((item) => item !== id)
-        : [...liked, id],
-    );
-  const toggleSave = (id: number) => {
-    const isSaved = saved.includes(id);
-    setSaved(
-      isSaved ? saved.filter((item) => item !== id) : [...saved, id],
-    );
-    notify(isSaved ? 'Removed from wishlist' : 'Saved to wishlist');
+  const [offers, setOffers] = useState<Offer[]>([]);
+  const [currentDate] = useState(getGreeting);
+  useEffect(() => { categoryApi.list({ limit: 100 }).then((response) => setCategories(response.items)).catch(() => setCategories([])); }, []);
+  useEffect(() => { offerApi.active({ page: 1, limit: 3 }).then((response) => setOffers(response.items)).catch(() => setOffers([])); }, []);
+  const toggleLike = (id: number) => {
+    const nextLiked = liked.includes(id);
+    const request = nextLiked ? likeApi.unlike(id) : likeApi.like(id);
+    void request.then(() => setLiked(nextLiked ? liked.filter((item) => item !== id) : [...liked, id])).catch(() => notify('Unable to update likes'));
+    void eventApi.track({ eventKey: crypto.randomUUID(), type: nextLiked ? 'unlike' : 'like', productId: id, occurredAt: new Date().toISOString() });
   };
   const addToCart = (id: number) => {
-    setCart(cart.includes(id) ? cart : [...cart, id]);
-    notify(cart.includes(id) ? 'Already in cart' : 'Added to cart');
+    void cartApi.addProduct(id, 1)
+      .then(() => {
+        setCart(cart.includes(id) ? cart : [...cart, id]);
+        notify(cart.includes(id) ? 'Already in cart' : 'Added to cart');
+        void eventApi.track({ eventKey: crypto.randomUUID(), type: 'cart_add', productId: id, occurredAt: new Date().toISOString() });
+      })
+      .catch((requestError) => notify(getApiErrorMessage(requestError, 'Unable to add product to cart')));
   };
   const openProduct = (product: (typeof products)[number]) =>
     go(`/shop/product/${product.slug}`);
@@ -54,7 +65,7 @@ export function HomePage({
     <main className="page">
       <section className="hero">
         <div>
-          <p className="eyebrow">Good morning, Alex</p>
+          <p className="eyebrow">{currentDate}, {user.name}</p>
           <h1>
             Find something
             <br />
@@ -87,9 +98,7 @@ export function HomePage({
         <ProductGrid
           items={products.slice(0, 4)}
           liked={liked}
-          saved={saved}
           onLike={toggleLike}
-          onSave={toggleSave}
           onAdd={addToCart}
           onOpen={openProduct}
         />
@@ -99,9 +108,7 @@ export function HomePage({
         title="Recently viewed"
         items={products.slice(4, 8)}
         liked={liked}
-        saved={saved}
         onLike={toggleLike}
-        onSave={toggleSave}
         onAdd={addToCart}
         onOpen={openProduct}
         onSeeAll={() => go('/shop/account/history')}
@@ -111,9 +118,7 @@ export function HomePage({
         title="Popular products"
         items={[products[1], products[3], products[0], products[6]]}
         liked={liked}
-        saved={saved}
         onLike={toggleLike}
-        onSave={toggleSave}
         onAdd={addToCart}
         onOpen={openProduct}
         onSeeAll={() => go('/shop/catalog')}
@@ -128,36 +133,20 @@ export function HomePage({
             See all →
           </button>
         </div>
-        <div className="offer-strip">
-          <div className="offer-card">
-            <span className="pill">For your style</span>
-            <strong>15% off</strong>
-            <span className="muted">on your next clothing pick</span>
-          </div>
-          <div className="offer-card">
-            <span className="pill">Limited time</span>
-            <strong>Free delivery</strong>
-            <span className="muted">on orders over 2,000 UAH</span>
-          </div>
-          <div className="offer-card">
-            <span className="pill">Your wishlist</span>
-            <strong>10% off</strong>
-            <span className="muted">on saved products this week</span>
-          </div>
-        </div>
+        <div className="offer-strip">{offers.map((offer) => <div className="offer-card" key={offer.id}><span className="pill">{offer.type}</span><strong>{offer.discountType === 'percentage' ? `${offer.discountValue}% off` : `${offer.discountValue} ${offer.currency ?? 'UAH'} off`}</strong><span className="muted">{offer.title}</span></div>)}</div>
       </section>
       <section className="section">
         <div className="section-head">
           <h2>Shop by category</h2>
         </div>
         <div className="category-row">
-          {categories.slice(1).map((c) => (
+          {categories.filter((category) => category.parentId === null).map((category) => (
             <button
               className="category"
-              key={c}
-              onClick={() => go(`/shop/catalog?category=${c}`)}
+              key={category.id}
+              onClick={() => go(`/shop/catalog?category=${category.slug}`)}
             >
-              {c}
+              {category.title}
             </button>
           ))}
         </div>

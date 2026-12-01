@@ -1,10 +1,13 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { images, money, type Product } from '../../../lib/marketplace-data';
 import { ProductCard } from '../../../components/ui';
 import { marketplaceService } from '../services';
 import { RecommendationReason, RecommendationScorePanel } from '../components/marketplace-components';
+import { cartApi, eventApi, likeApi, reviewApi } from '../services/api-services';
+import { getApiErrorMessage } from '../../../lib/api/errors';
+import type { Review } from '../../../lib/api/types';
 
 export function ProductGallery({ product }: { product: Product }) {
   return (
@@ -29,14 +32,14 @@ export function ProductGallery({ product }: { product: Product }) {
 
 export function ProductInfo({
   product,
-  saved,
-  setSaved,
+  liked,
+  setLiked,
   setCart,
   notify,
 }: {
   product: Product;
-  saved: number[];
-  setSaved: (value: number[]) => void;
+  liked: number[];
+  setLiked: (value: number[]) => void;
   setCart: (value: number[]) => void;
   notify: (message: string) => void;
 }) {
@@ -71,31 +74,23 @@ export function ProductInfo({
       <p className="muted">
         SKU NM-{product.id}0{product.id} · {product.stock} in stock
       </p>
-      <div style={{ display: 'flex', gap: 10, marginTop: 22 }}>
+      <div style={{ display: 'flex', gap: 10, marginTop: 22, marginBottom: 22 }}>
         <button
           type="button"
           className="button"
           onClick={() => {
-            setCart([product.id]);
-            notify('Added to cart');
+            void cartApi.addProduct(product.id, 1)
+              .then(() => {
+                setCart([product.id]);
+                notify('Added to cart');
+                void eventApi.track({ eventKey: crypto.randomUUID(), type: 'cart_add', productId: product.id, occurredAt: new Date().toISOString() });
+              })
+              .catch((requestError) => notify(getApiErrorMessage(requestError, 'Unable to add product to cart')));
           }}
         >
           Add to cart
         </button>
-        <button
-          type="button"
-          className="button outline"
-          onClick={() => {
-            setSaved(
-              saved.includes(product.id)
-                ? saved.filter((id) => id !== product.id)
-                : [...saved, product.id],
-            );
-            notify('Wishlist updated');
-          }}
-        >
-          {saved.includes(product.id) ? '♥ Saved' : '♡ Save'}
-        </button>
+        <button type="button" className="button ghost" onClick={() => { const isLiked = liked.includes(product.id); void (isLiked ? likeApi.unlike(product.id) : likeApi.like(product.id)).then(() => setLiked(isLiked ? liked.filter((id) => id !== product.id) : [...liked, product.id])).catch(() => notify('Unable to update likes')); }}>{liked.includes(product.id) ? '♥ Liked' : '♡ Like'}</button>
       </div>
       <RecommendationReason explanation={`Based on your interest in ${product.category.toLowerCase()} and products you viewed recently.`} />
       <RecommendationScorePanel />
@@ -103,8 +98,10 @@ export function ProductInfo({
   );
 }
 
-export function ProductDetailsTabs() {
+export function ProductDetailsTabs({ productId }: { productId: number }) {
   const [tab, setTab] = useState('Characteristics');
+  const [reviews, setReviews] = useState<Review[]>([]);
+  useEffect(() => { reviewApi.product(productId).then((response) => setReviews(response.items)).catch(() => setReviews([])); }, [productId]);
 
   return (
     <section className="section">
@@ -146,18 +143,7 @@ export function ProductDetailsTabs() {
           </div>
         </div>
       ) : (
-        <div className="panel">
-          <div className="review">
-            <b>Olena K.</b>
-            <span className="stars"> ★★★★★</span>
-            <p className="muted">Beautiful quality and exactly as pictured.</p>
-          </div>
-          <div className="review">
-            <b>Anonymous</b>
-            <span className="stars"> ★★★★☆</span>
-            <p className="muted">Fast delivery and thoughtful packaging.</p>
-          </div>
-        </div>
+        <div className="panel">{reviews.map((review) => <div className="review" key={review.id}><b>{review.isAnonymous ? 'Anonymous' : 'Buyer'}</b><span className="stars">{'★'.repeat(review.rating)}{'☆'.repeat(5 - review.rating)}</span><p className="muted">{review.text}</p></div>)}{!reviews.length ? <p className="muted">No approved reviews yet.</p> : null}</div>
       )}
     </section>
   );
@@ -192,9 +178,7 @@ export function RelatedProducts({
               key={candidate.id}
               product={candidate}
               liked={liked.includes(candidate.id)}
-              saved={false}
               onLike={() => setLiked([...liked, candidate.id])}
-              onSave={() => notify('Saved to wishlist')}
               onAdd={() => notify('Added to cart')}
               onOpen={() => go(`/shop/product/${candidate.slug}`)}
             />

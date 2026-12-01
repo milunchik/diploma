@@ -30,8 +30,8 @@ export function Switch({ label, checked, onChange }: { label: string; checked: b
   return <label className="kit-switch"><span>{label}</span><input type="checkbox" role="switch" checked={checked} onChange={event => onChange(event.target.checked)} /><i aria-hidden="true" /></label>;
 }
 
-export function Slider({ label, value, onChange }: { label: string; value: number; onChange: (value: number) => void }) {
-  return <label className="kit-slider"><span>{label}<b>{value}</b></span><input type="range" min="0" max="100" value={value} onChange={event => onChange(Number(event.target.value))} /></label>;
+export function Slider({ label, value, onChange, showValue = true }: { label: string; value: number; onChange: (value: number) => void; showValue?: boolean }) {
+  return <label className="kit-slider"><span>{label}{showValue ? <b>{value}</b> : null}</span><input type="range" min="0" max="100" value={value} onChange={event => onChange(Number(event.target.value))} /></label>;
 }
 
 export function Chip({ children, selected = false, onClick }: { children: ReactNode; selected?: boolean; onClick?: () => void }) {

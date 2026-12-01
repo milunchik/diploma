@@ -6,9 +6,7 @@ type HomeProductSectionProps = {
   title: string;
   items: Product[];
   liked: number[];
-  saved: number[];
   onLike: (id: number) => void;
-  onSave: (id: number) => void;
   onAdd: (id: number) => void;
   onOpen: (product: Product) => void;
   onSeeAll: () => void;
@@ -19,9 +17,7 @@ export function HomeProductSection({
   title,
   items,
   liked,
-  saved,
   onLike,
-  onSave,
   onAdd,
   onOpen,
   onSeeAll,
@@ -44,9 +40,7 @@ export function HomeProductSection({
       <ProductGrid
         items={items}
         liked={liked}
-        saved={saved}
         onLike={onLike}
-        onSave={onSave}
         onAdd={onAdd}
         onOpen={onOpen}
       />
