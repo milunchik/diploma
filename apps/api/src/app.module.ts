@@ -20,6 +20,7 @@ import {
   UserEventModule,
   CartModule,
   OrderModule,
+  ReviewModule,
   StoreModule,
   UserModule,
 } from './modules';
@@ -46,6 +47,7 @@ import { APP_GUARD } from '@nestjs/core';
     UserEventModule,
     CartModule,
     OrderModule,
+    ReviewModule,
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 60 }]),
   ],
   controllers: [AppController],

@@ -9,3 +9,4 @@ export * from './address';
 export * from './user-event';
 export * from './cart';
 export * from './order';
+export * from './review';
