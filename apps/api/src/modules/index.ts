@@ -5,3 +5,6 @@ export * from './product';
 export * from './product-like';
 export * from './product-variant';
 export * from './inventory';
+export * from './address';
+export * from './user-event';
+export * from './cart';

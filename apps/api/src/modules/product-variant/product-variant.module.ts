@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { InventoryModule } from '../inventory';
+import { UserModule } from '../user';
 import { ProductVariantController } from './controllers/product-variant.controller';
 import { ProductVariantsController } from './controllers/product-variants.controller';
 import { PrismaProductVariantRepository } from './repositories/prisma-product-variant.repository';
@@ -7,7 +8,7 @@ import { ProductVariantRepository } from './repositories/product-variant.reposit
 import { ProductVariantService } from './services/product-variant.service';
 
 @Module({
-  imports: [InventoryModule],
+  imports: [InventoryModule, UserModule],
   controllers: [ProductVariantController, ProductVariantsController],
   providers: [
     ProductVariantService,
