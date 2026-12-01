@@ -1,9 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { Role } from '../../../lib/marketplace-data';
 import { marketplaceService } from '../services';
 import { isRole } from '../navigation/routes';
+import { cartApi, likeApi } from '../services/api-services';
 
 export function useMarketplaceState(
   pathname: string,
@@ -12,10 +13,32 @@ export function useMarketplaceState(
   const [role, setRole] = useState<Role>(() =>
     marketplaceService.getRoleForPath(pathname),
   );
-  const [liked, setLiked] = useState<number[]>([3]);
-  const [saved, setSaved] = useState<number[]>([1, 4]);
-  const [cart, setCart] = useState<number[]>([2]);
+  // ProductLike is the single persisted product interaction.
+  const [liked, setLiked] = useState<number[]>([]);
+  const [cart, setCart] = useState<number[]>([]);
   const [toast, setToast] = useState('');
+
+  useEffect(() => {
+    if (role !== 'buyer') return undefined;
+    let active = true;
+    likeApi.list()
+      .then((response) => {
+        if (active) setLiked(response.items.map((item) => item.product.id));
+      })
+      .catch(() => undefined);
+    return () => { active = false; };
+  }, [role]);
+
+  useEffect(() => {
+    if (role !== 'buyer') return undefined;
+    let active = true;
+    cartApi.get()
+      .then((response) => {
+        if (active) setCart(response.items.map((item) => item.variant.product.id));
+      })
+      .catch(() => undefined);
+    return () => { active = false; };
+  }, [role]);
 
   const notify = (message: string) => {
     setToast(message);
@@ -33,10 +56,9 @@ export function useMarketplaceState(
     liked,
     notify,
     role,
-    saved,
     setCart,
     setLiked,
-    setSaved,
+    setRole,
     switchRole,
     toast,
   };

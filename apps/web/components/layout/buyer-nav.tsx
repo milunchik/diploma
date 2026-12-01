@@ -15,7 +15,7 @@ function Count({ children }: { children: number }) {
   return <span className="count" aria-label={`${children} items`}>{children}</span>;
 }
 
-export function BuyerNav({ cartCount, savedCount, go }: { cartCount: number; savedCount: number; go: (path: string) => void }) {
+export function BuyerNav({ cartCount, likedCount, go }: { cartCount: number; likedCount: number; go: (path: string) => void }) {
   const pathname = usePathname();
   const active = (path: string) => pathname.startsWith(path);
   return <header className="topbar buyer-header">
@@ -23,7 +23,7 @@ export function BuyerNav({ cartCount, savedCount, go }: { cartCount: number; sav
     <label className="searchbox header-search"><span className="search-icon"><Icon name="search" /></span><input aria-label="Search products" placeholder="Search products" onKeyDown={event => { if (event.key === 'Enter') go('/shop/catalog'); }} /></label>
     <nav className="buyer-actions" aria-label="Buyer navigation">
       <button type="button" className={`header-nav-item ${active('/shop/catalog') ? 'active' : ''}`} onClick={() => go('/shop/catalog')}><Icon name="catalog" /><span>Catalog</span></button>
-      <button type="button" className={`header-nav-item ${active('/shop/wishlist') ? 'active' : ''}`} onClick={() => go('/shop/wishlist')}><Icon name="heart" /><span>Wishlist</span>{savedCount > 0 ? <Count>{savedCount}</Count> : null}</button>
+      <button type="button" className={`header-nav-item ${active('/shop/wishlist') ? 'active' : ''}`} onClick={() => go('/shop/wishlist')}><Icon name="heart" /><span>Wishlist</span>{likedCount > 0 ? <Count>{likedCount}</Count> : null}</button>
       <button type="button" className={`header-nav-item ${active('/shop/orders') ? 'active' : ''}`} onClick={() => go('/shop/orders')}><Icon name="orders" /><span>Orders</span></button>
       <button type="button" className={`header-nav-item ${active('/shop/account') ? 'active' : ''}`} onClick={() => go('/shop/account/profile')}><Icon name="account" /><span>Account</span></button>
       <button type="button" className={`header-nav-item ${active('/shop/cart') || active('/shop/checkout') ? 'active' : ''}`} onClick={() => go('/shop/cart')}><Icon name="cart" /><span>Cart</span>{cartCount > 0 ? <Count>{cartCount}</Count> : null}</button>

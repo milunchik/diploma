@@ -9,36 +9,34 @@ import { OrdersPage } from './orders-page';
 import { ProductDetailPage } from './product-detail-page';
 import { WishlistPage } from './wishlist-page';
 import { marketplaceRoutes } from '../navigation/routes';
+import type { AuthUser } from '../../../lib/api/types';
 
 export function BuyerScreen({
   pathname,
   go,
   liked,
   setLiked,
-  saved,
-  setSaved,
   cart,
   setCart,
   notify,
+  user,
 }: {
   pathname: string;
   go: (path: string) => void;
   liked: number[];
   setLiked: (v: number[]) => void;
-  saved: number[];
-  setSaved: (v: number[]) => void;
   cart: number[];
   setCart: (v: number[]) => void;
   notify: (m: string) => void;
+  user: AuthUser;
 }) {
   if (pathname === marketplaceRoutes.home || pathname === '/')
     return (
       <HomePage
         go={go}
+        user={user}
         liked={liked}
         setLiked={setLiked}
-        saved={saved}
-        setSaved={setSaved}
         cart={cart}
         setCart={setCart}
         notify={notify}
@@ -55,8 +53,6 @@ export function BuyerScreen({
         }
         liked={liked}
         setLiked={setLiked}
-        saved={saved}
-        setSaved={setSaved}
         setCart={setCart}
         notify={notify}
       />
@@ -67,16 +63,6 @@ export function BuyerScreen({
         go={go}
         liked={liked}
         setLiked={setLiked}
-        setCart={setCart}
-        notify={notify}
-      />
-    );
-  if (pathname === marketplaceRoutes.wishlist)
-    return (
-      <WishlistPage
-        go={go}
-        saved={saved}
-        setSaved={setSaved}
         setCart={setCart}
         notify={notify}
       />
@@ -96,15 +82,16 @@ export function BuyerScreen({
     );
   if (pathname === marketplaceRoutes.orders)
     return <OrdersPage notify={notify} />;
+  if (pathname === marketplaceRoutes.wishlist)
+    return <WishlistPage go={go} liked={liked} setLiked={setLiked} setCart={setCart} notify={notify} />;
   if (pathname.startsWith('/shop/account'))
-    return <AccountPage pathname={pathname} notify={notify} />;
+    return <AccountPage pathname={pathname} notify={notify} go={go} user={user} />;
   return (
     <HomePage
       go={go}
+      user={user}
       liked={liked}
       setLiked={setLiked}
-      saved={saved}
-      setSaved={setSaved}
       cart={cart}
       setCart={setCart}
       notify={notify}

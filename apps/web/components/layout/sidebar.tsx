@@ -1,4 +1,5 @@
 import type { Role } from '../../lib/marketplace-data';
+import { authService } from '../../features/auth/services';
 
 const sellerLinks = [
   ['analytics', 'Analytics', '/seller'],
@@ -33,6 +34,11 @@ export function Sidebar({
   pathname: string;
   go: (path: string) => void;
 }) {
+  const signOut = async () => {
+    await authService.logout();
+    go('/login');
+  };
+
   if (role === 'seller') {
     return (
       <aside className="sidebar seller-sidebar">
@@ -47,7 +53,6 @@ export function Sidebar({
         </button>
         <div className="seller-identity">
           <p>Seller cabinet</p>
-          <strong>Kanto Ceramics (sample seller)</strong>
         </div>
         <nav className="seller-nav" aria-label="Seller cabinet">
           {sellerLinks.map(([icon, label, path]) => (
@@ -65,6 +70,10 @@ export function Sidebar({
             </a>
           ))}
         </nav>
+        <button type="button" className="sidebar-signout" onClick={() => void signOut()}>
+          <span aria-hidden="true">↪</span>
+          Sign out
+        </button>
       </aside>
     );
   }
@@ -96,6 +105,10 @@ export function Sidebar({
         pathname={pathname}
         go={go}
       />
+      <button type="button" className="sidebar-signout" onClick={() => void signOut()}>
+        <span aria-hidden="true">↪</span>
+        Sign out
+      </button>
     </aside>
   );
 }
