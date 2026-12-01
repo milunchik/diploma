@@ -12,8 +12,10 @@ export class CartService {
 
   async addItem(userId: number, dto: AddCartItemReqDto) {
     try {
+      const variantId = dto.variantId ?? (dto.productId === undefined ? null : await this.cartRepository.findDefaultVariantId(dto.productId));
+      if (variantId === null) throw new NotFoundException('Product variant is not available');
       return this.toResponse(
-        await this.cartRepository.addItem(userId, dto.variantId, dto.quantity),
+        await this.cartRepository.addItem(userId, variantId, dto.quantity),
       );
     } catch (error) {
       this.handleRepositoryError(error);

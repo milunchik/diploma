@@ -41,6 +41,15 @@ export class PrismaCartRepository extends CartRepository {
     });
   }
 
+  async findDefaultVariantId(productId: number): Promise<number | null> {
+    const variant = await this.prisma.productVariant.findFirst({
+      where: { productId, ...publicVariantWhere },
+      orderBy: [{ isDefault: 'desc' }, { id: 'asc' }],
+      select: { id: true },
+    });
+    return variant?.id ?? null;
+  }
+
   async addItem(userId: number, variantId: number, quantity: number): Promise<CartView> {
     return this.prisma.$transaction(async (tx) => {
       const cart = await this.findOrCreateActiveInTransaction(tx, userId);
