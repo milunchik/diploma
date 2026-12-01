@@ -19,6 +19,7 @@
     "db:reset": "prisma migrate reset",
     "test": "jest",
     "db:generate": "prisma generate",
+    "db:seed": "ts-node src/infrastructure/database/seed/seed.ts",
     "prebuild": "npm run db:generate",
     "predev": "npm run db:generate"
   },

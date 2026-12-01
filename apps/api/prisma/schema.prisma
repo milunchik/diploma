@@ -153,7 +153,6 @@ model User {
   sessions              Session[]
   preferences           UserPreferences?
   interests             UserInterest[]
-  saved                 UserSaved[]
   likes                 ProductLike[]
   carts                 Cart[]
   orders                Order[]
@@ -264,7 +263,6 @@ model Product {
   categories       ProductCategory[]
   images           ProductImage[]
   variants         ProductVariant[]
-  saved            UserSaved[]
   likes            ProductLike[]
   reviews          Review[]
   offers           OfferProduct[]
@@ -346,18 +344,6 @@ model InventoryHistory {
   @@index([variantId, createdAt])
   @@index([orderItemId])
   @@map("inventory_history")
-}
-
-model UserSaved {
-  userId    Int
-  productId Int
-  createdAt DateTime @default(now())
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
-
-  @@id([userId, productId])
-  @@index([productId])
-  @@map("user_saved")
 }
 
 model ProductLike {
