@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { authService } from '../services';
+import type { AuthUser } from '../../../lib/api/types';
 
 type AuthMode = 'login' | 'signup';
 
@@ -68,7 +69,7 @@ function AuthField({ label, icon, type = 'text', value, onChange, placeholder, a
   </label>;
 }
 
-export function AuthPage({ mode, go }: { mode: AuthMode; go: (path: string) => void }) {
+export function AuthPage({ mode, go, onAuthenticated }: { mode: AuthMode; go: (path: string) => void; onAuthenticated?: (user: AuthUser) => void }) {
   const isSignup = mode === 'signup';
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
@@ -104,12 +105,11 @@ export function AuthPage({ mode, go }: { mode: AuthMode; go: (path: string) => v
 
     setPending(true);
     try {
-      if (isSignup) {
-        await authService.signUp(email.trim(), fullName.trim(), password);
-      } else {
-        await authService.signIn(email.trim(), password);
-      }
-      go('/shop');
+      const user = isSignup
+        ? (await authService.signUp(email.trim(), fullName.trim(), password), await authService.me())
+        : (await authService.signIn(email.trim(), password), await authService.me());
+      onAuthenticated?.(user);
+      go(user.role === 'buyer' ? '/shop' : `/${user.role}`);
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : 'Something went wrong. Please try again.');
     } finally {
