@@ -5,6 +5,7 @@ import { SignupService } from '../services/signup.service';
 import { RefreshTokenService } from '../services/refresh-token.service';
 import { LogoutService } from '../services/logout.service';
 import { JwtAuthGuard } from '../../../shared/guards';
+import { MeService } from '../services/me.service';
 
 describe('AuthController', () => {
   let controller: AuthController;
@@ -22,6 +23,7 @@ describe('AuthController', () => {
         { provide: SignupService, useValue: mockSignup },
         { provide: RefreshTokenService, useValue: mockRefresh },
         { provide: LogoutService, useValue: mockLogout },
+        { provide: MeService, useValue: { execute: jest.fn() } },
       ],
     })
       .overrideGuard(JwtAuthGuard)

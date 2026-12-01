@@ -2,6 +2,7 @@
 
 import { usePathname, useRouter } from 'next/navigation';
 import { BuyerNav } from '../components/layout';
+import { AuthPage } from '../features/auth/components/auth-page';
 import { BackofficeScreen } from '../features/marketplace/backoffice/backoffice-screen';
 import { BuyerScreen } from '../features/marketplace/buyer/buyer-screen';
 import { useMarketplaceState } from '../features/marketplace/hooks/use-marketplace-state';
@@ -26,13 +27,14 @@ export function MarketplaceApp() {
   const isBackoffice = role !== 'buyer';
   const isUiKit = pathname === '/ui-kit';
   const isWelcome = pathname === '/welcome';
+  const isAuth = pathname === '/login' || pathname === '/signup';
 
   return (
     <div className="app-shell">
-      {isUiKit || isWelcome || isBackoffice ? null : (
+      {isUiKit || isWelcome || isBackoffice || isAuth ? null : (
         <BuyerNav cartCount={cart.length} savedCount={saved.length} go={go} />
       )}
-      {isWelcome ? <RoleSelectionPage go={go} /> : isUiKit ? <UiKitPreview notify={notify} /> : isBackoffice ? (
+      {isAuth ? <AuthPage mode={pathname === '/signup' ? 'signup' : 'login'} go={go} /> : isWelcome ? <RoleSelectionPage go={go} /> : isUiKit ? <UiKitPreview notify={notify} /> : isBackoffice ? (
         <BackofficeScreen
           role={role}
           pathname={pathname}
@@ -52,7 +54,7 @@ export function MarketplaceApp() {
           notify={notify}
         />
       )}
-      <div style={{ position: 'fixed', right: 24, bottom: 24, zIndex: 50 }}>
+      {!isAuth ? <div style={{ position: 'fixed', right: 24, bottom: 24, zIndex: 50 }}>
         <label>
           <span className="sr-only">Development role</span>
           <select
@@ -65,8 +67,8 @@ export function MarketplaceApp() {
             <option value="admin">Dev: Admin</option>
           </select>
         </label>
-      </div>
-      {toast ? (
+      </div> : null}
+      {!isAuth && toast ? (
         <div
           className="notice"
           role="status"

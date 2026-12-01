@@ -11,6 +11,8 @@ import {
 import { SecurityModule } from './shared/security';
 import { SharedModule } from './shared/shared.module';
 import { AuthModule, UserModule } from './modules';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { APP_GUARD } from '@nestjs/core';
 
 @Module({
   imports: [
@@ -23,8 +25,9 @@ import { AuthModule, UserModule } from './modules';
     SharedModule,
     UserModule,
     AuthModule,
+    ThrottlerModule.forRoot([{ ttl: 60_000, limit: 60 }]),
   ],
   controllers: [AppController],
-  providers: [AppService],
+  providers: [AppService, { provide: APP_GUARD, useClass: ThrottlerGuard }],
 })
 export class AppModule {}

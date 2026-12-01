@@ -9,6 +9,9 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { FindUserByIdService } from '../services';
 import { JwtAuthGuard } from '../../../shared/guards';
 import { CurrentUser } from '../../../shared/decorators';
+import { Roles } from '../../../shared/decorators';
+import { RolesGuard } from '../../../shared/guards';
+import { Role } from '@prisma/client';
 
 @ApiTags('user')
 @Controller('user')
@@ -20,12 +23,16 @@ export class UserController {
   @ApiOperation({ summary: 'Get current user profile' })
   @Get('me')
   async getMe(@CurrentUser() userId: number) {
-    return this.findUserById.execute(userId);
+    const user = await this.findUserById.execute(userId);
+    return { id: user.id, email: user.email, name: user.name, role: user.role, status: user.status };
   }
 
   @ApiOperation({ summary: 'Get user by ID' })
   @Get(':id')
+  @UseGuards(RolesGuard)
+  @Roles(Role.admin)
   async findById(@Param('id', ParseIntPipe) id: number) {
-    return this.findUserById.execute(id);
+    const user = await this.findUserById.execute(id);
+    return { id: user.id, email: user.email, name: user.name, role: user.role, status: user.status };
   }
 }

@@ -18,11 +18,12 @@ export class PrismaUserRepository extends UserRepository {
     return new UserEntity(
       user.id,
       user.email,
-      user.password,
+      user.passwordHash,
       user.name,
       user.role,
-      user.created_at,
-      user.updated_at,
+      user.status,
+      user.createdAt,
+      user.updatedAt,
     );
   }
 

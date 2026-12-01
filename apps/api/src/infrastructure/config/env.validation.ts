@@ -43,11 +43,10 @@ export const envSchema = z.object({
   POSTGRES_PORT: z.coerce.number().optional(),
   POSTGRES_HOST: z.string().optional(),
 
-  JWT_SECRET: z.string().optional(),
-  JWT_REFRESH_SECRET: z.string().optional(),
-  JWT_SECRET_LIFE_TIME: z.string().optional(),
-  JWT_REFRESH_LIFE_TIME: z.string().optional(),
-  MAX_COUNT_SESSIONS: z.coerce.number().optional(),
+  JWT_SECRET: z.string().min(32, 'JWT_SECRET must be at least 32 characters'),
+  JWT_REFRESH_SECRET: z.string().min(32, 'JWT_REFRESH_SECRET must be at least 32 characters'),
+  JWT_SECRET_LIFE_TIME: z.string().default('15m'),
+  JWT_REFRESH_LIFE_TIME: z.string().default('30d'),
 });
 
 export type EnvVars = z.infer<typeof envSchema>;

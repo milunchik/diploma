@@ -7,12 +7,13 @@ import type { Request } from 'express';
 import { Reflector } from '@nestjs/core';
 import {Role} from "@prisma/client";
 import { ROLES_KEY } from '../decorators/role.decorator';
+import { UserRepository } from '../../modules/user/repositories/user.repository';
 
 @Injectable()
 export class RolesGuard implements CanActivate{
-    constructor(private readonly reflector: Reflector) {}
+    constructor(private readonly reflector: Reflector, private readonly users: UserRepository) {}
 
-    canActivate(context: ExecutionContext): boolean {
+    async canActivate(context: ExecutionContext): Promise<boolean> {
         const requiredRoles = this.reflector.getAllAndOverride<Role[]>(
             ROLES_KEY,
             [context.getHandler(), context.getClass()],
@@ -23,11 +24,12 @@ export class RolesGuard implements CanActivate{
         const request = context.switchToHttp().getRequest<Request>();
         const user = request.user;
 
-        if (!user || !user.role) {
+        if (!user) {
             throw new ForbiddenException('Access denied');
         }
 
-        if (!requiredRoles.includes(user.role)) {
+        const currentUser = await this.users.findById(user.userId);
+        if (!currentUser || !requiredRoles.includes(currentUser.role)) {
             throw new ForbiddenException('Insufficient permissions');
         }
 

@@ -1,4 +1,5 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { ConflictException, Injectable } from '@nestjs/common';
+import { createHash, randomUUID } from 'node:crypto';
 import { SignupReqDto } from '../dtos/req/signup.req.dto';
 import { FindUserByEmailService } from '../../user/services/find-user-by-email.service';
 import { CreateUserService } from '../../user/services/create-user.service';
@@ -18,31 +19,35 @@ export class SignupService {
   ) {}
 
   async execute(dto: SignupReqDto): Promise<TokenPair> {
-    const existing = await this.findUserByEmail.execute(dto.email);
-    if (existing)
-      throw new BadRequestException('User with this email already exists');
+    const email = dto.email.trim().toLowerCase();
+    const existing = await this.findUserByEmail.execute(email);
+    if (existing) throw new ConflictException('Unable to register account');
 
     const hashedPassword = await this.passwordPort.hash(dto.password);
 
-    const newUser = await this.createUser.execute({
-      email: dto.email,
-      name: dto.name,
-      password: hashedPassword,
-      role: 'user',
-    });
+    let newUser;
+    try {
+      newUser = await this.createUser.execute({
+        email,
+        name: dto.name.trim(),
+        passwordHash: hashedPassword,
+        role: 'buyer',
+      });
+    } catch {
+      throw new ConflictException('Unable to register account');
+    }
 
+    const familyId = randomUUID();
     const tokens = this.tokenPort.generateTokenPair({
       userId: newUser.id,
-      email: newUser.email,
-      role: newUser.role,
+      sessionId: familyId,
     });
 
     await this.sessionRepository.create({
       userId: newUser.id,
-      refreshToken: tokens.refreshToken,
-      accessToken: tokens.accessToken,
-      accessTokenExpiresAt: tokens.accessTokenExpiresAt,
+      refreshToken: createHash('sha256').update(tokens.refreshToken).digest('hex'),
       refreshTokenExpiresAt: tokens.refreshTokenExpiresAt,
+      familyId,
     });
 
     return tokens;

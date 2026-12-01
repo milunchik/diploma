@@ -15,6 +15,7 @@ export class MeService {
         return {
             id: user.id,
             role: user.role,
+            status: user.status,
             name: user.name,
             email: user.email,
         };

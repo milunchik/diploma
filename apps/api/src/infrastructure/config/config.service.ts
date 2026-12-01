@@ -71,7 +71,6 @@ export class AppConfigService {
       refreshSecret: this.config.get('JWT_REFRESH_SECRET'),
       secretLife: this.config.get('JWT_SECRET_LIFE_TIME'),
       refreshSecretLife: this.config.get('JWT_REFRESH_LIFE_TIME'),
-      sessionCount: this.config.get('MAX_COUNT_SESSIONS'),
     };
   }
 }

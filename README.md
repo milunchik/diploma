@@ -87,9 +87,9 @@ cp .env.example .env
 
 `API_URL` is intentionally not prefixed with `NEXT_PUBLIC_`. It is read by a Next.js Server Component and is not exposed to browser JavaScript.
 
-The frontend authentication UI expects the backend to provide `POST /auth/login`, `POST
-/auth/logout`, and `GET /auth/me`. These endpoints are intentionally not mocked; the UI reports an
-API connection error until a real authentication implementation is available.
+The API provides JWT authentication at `/api/v1/auth`: `POST /signin`, `POST /signup`,
+`POST /refresh`, `POST /logout`, and protected `GET /me`. Refresh tokens are issued as
+HttpOnly cookies and are also returned in the response for compatibility with API clients.
 
 ## Running in development
 
@@ -144,8 +144,8 @@ npm test -w @repo/api
 
 Development and production builds generate the Prisma client automatically. Client
 generation does not require a running database. Migration commands do, and modify
-the configured database. The current application module exposes only `/health`;
-the user and auth feature modules are not yet registered.
+the configured database. The application module exposes `/health`, the user module,
+and the JWT auth module.
 
 ### Run only the frontend
 

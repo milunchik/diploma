@@ -24,7 +24,6 @@ export type AuthConfig = {
   refreshSecret: string;
   secretLife: string;
   refreshSecretLife: string;
-  sessionCount: number;
 };
 
 export type CorsConfig = {

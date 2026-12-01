@@ -2,10 +2,12 @@ export class SessionEntity {
   constructor(
     public readonly id: number,
     public readonly userId: number,
-    public readonly refreshToken: string,
-    public readonly accessToken: string,
-    public readonly accessTokenExpiresAt: Date | null,
-    public readonly refreshTokenExpiresAt: Date | null,
+    public readonly refreshTokenHash: string,
+    public readonly familyId: string,
+    public readonly expiresAt: Date,
+    public readonly revokedAt: Date | null,
+    public readonly reuseDetectedAt: Date | null,
+    public readonly lastUsedAt: Date | null,
     public readonly deviceId: string | null,
     public readonly createdAt: Date,
     public readonly updatedAt: Date,
@@ -15,17 +17,16 @@ export class SessionEntity {
 export interface CreateSessionData {
   userId: number;
   refreshToken: string;
-  accessToken: string;
-  accessTokenExpiresAt?: Date;
-  refreshTokenExpiresAt?: Date;
+  refreshTokenExpiresAt: Date;
+  familyId: string;
   deviceId?: string;
 }
 
 export interface UpdateSessionData {
-  refreshToken?: string;
-  accessToken?: string;
-  accessTokenExpiresAt?: Date;
-  refreshTokenExpiresAt?: Date;
+  refreshTokenHash?: string;
+  revokedAt?: Date;
+  lastUsedAt?: Date;
+  reuseDetectedAt?: Date;
 }
 
 export abstract class SessionRepository {
@@ -36,4 +37,6 @@ export abstract class SessionRepository {
   abstract deleteById(id: number): Promise<void>;
   abstract deleteAllByUserId(userId: number): Promise<void>;
   abstract deleteExpired(): Promise<void>;
+  abstract rotate(id: number, familyId: string, data: CreateSessionData): Promise<boolean>;
+  abstract revokeFamily(familyId: string, reuseDetectedAt?: Date): Promise<void>;
 }

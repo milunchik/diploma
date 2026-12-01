@@ -1,9 +1,8 @@
-import { UserRole } from '../domain/types/user-role.type';
-
 export interface AccessTokenPayload {
   userId: number;
-  email: string;
-  role: UserRole;
+  sessionId: string;
+  type: 'access' | 'refresh';
+  jti: string;
 }
 
 export type TokenPair = {

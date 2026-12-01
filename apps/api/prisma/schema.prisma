@@ -194,8 +194,10 @@ model Session {
   id               Int       @id @default(autoincrement())
   userId           Int
   refreshTokenHash String    @unique
+  familyId         String
   expiresAt        DateTime
   revokedAt        DateTime?
+  reuseDetectedAt  DateTime?
   lastUsedAt       DateTime?
   deviceId         String?
   userAgent        String?
@@ -204,6 +206,7 @@ model Session {
   user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, revokedAt])
+  @@index([familyId, revokedAt])
   @@index([expiresAt])
   @@map("session")
 }

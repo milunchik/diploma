@@ -8,12 +8,13 @@ import { Request } from 'express';
 import { ERROR_CODES } from '../errors';
 import { TokenPort } from '../domain/ports';
 import { HEADERS } from '../constants';
+import { UserRepository } from '../../modules/user/repositories/user.repository';
 
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
-  constructor(private readonly tokenPort: TokenPort) {}
+  constructor(private readonly tokenPort: TokenPort, private readonly users: UserRepository) {}
 
-  canActivate(context: ExecutionContext): boolean {
+  async canActivate(context: ExecutionContext): Promise<boolean> {
     const req = context.switchToHttp().getRequest<Request>();
     const auth = req.headers[HEADERS.AUTHORIZATION];
 
@@ -28,6 +29,8 @@ export class JwtAuthGuard implements CanActivate {
 
     try {
       const payload = this.tokenPort.verifyAccessToken(token);
+      const user = await this.users.findById(payload.userId);
+      if (!user || user.status !== 'active') throw new Error('Inactive account');
       req.user = payload;
       return true;
     } catch {

@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import * as jwt from 'jsonwebtoken';
+import { randomUUID } from 'node:crypto';
 import {
   AccessTokenPayload,
   TokenPair,
@@ -28,47 +29,33 @@ export class TokenService extends TokenPort {
     this.refreshSecretLife = refreshSecretLife as StringValue;
   }
 
-  private removeJwtDates(
-    payload: AccessTokenPayload & { iat?: number; exp?: number },
-  ): AccessTokenPayload {
-    const { iat, exp, ...cleanPayload } = payload;
-    console.log(iat);
-    console.log(exp);
-
-    return cleanPayload;
-  }
-
-  generateAccessToken(payload: AccessTokenPayload): AccessTokenPair {
+  generateAccessToken(payload: Omit<AccessTokenPayload, 'type' | 'jti'>): AccessTokenPair {
     const accessLifeMs = ms(this.accessSecretLife);
     const expiresAt = new Date(Date.now() + accessLifeMs);
 
     return {
-      accessToken: jwt.sign(payload, this.accessSecret, {
+      accessToken: jwt.sign({ ...payload, type: 'access', jti: randomUUID() }, this.accessSecret, {
         expiresIn: this.accessSecretLife,
       }),
       accessTokenExpiresAt: expiresAt,
     };
   }
 
-  generateRefreshToken(payload: AccessTokenPayload): RefreshTokenPair {
+  generateRefreshToken(payload: Omit<AccessTokenPayload, 'type' | 'jti'>): RefreshTokenPair {
     const refreshLifeMs = ms(this.refreshSecretLife);
     const expiresAt = new Date(Date.now() + refreshLifeMs);
 
     return {
-      refreshToken: jwt.sign(payload, this.refreshSecret, {
+      refreshToken: jwt.sign({ ...payload, type: 'refresh', jti: randomUUID() }, this.refreshSecret, {
         expiresIn: this.refreshSecretLife,
       }),
       refreshTokenExpiresAt: expiresAt,
     };
   }
 
-  generateTokenPair(
-    payload: AccessTokenPayload & { iat?: number; exp?: number },
-  ): TokenPair {
-    const cleanPayload = this.removeJwtDates(payload);
-
-    const accessData = this.generateAccessToken(cleanPayload);
-    const refreshData = this.generateRefreshToken(cleanPayload);
+  generateTokenPair(payload: Omit<AccessTokenPayload, 'type' | 'jti'>): TokenPair {
+    const accessData = this.generateAccessToken(payload);
+    const refreshData = this.generateRefreshToken(payload);
 
     return {
       ...accessData,
@@ -77,15 +64,16 @@ export class TokenService extends TokenPort {
   }
 
   verifyAccessToken(token: string): AccessTokenPayload {
-    return jwt.verify(token, this.accessSecret) as AccessTokenPayload;
+    const payload = jwt.verify(token, this.accessSecret) as AccessTokenPayload;
+    if (payload.type !== 'access' || !payload.userId || !payload.sessionId) throw new Error('Invalid access token');
+    return payload;
   }
 
   verifyRefreshToken(
     token: string,
-  ): AccessTokenPayload & { iat?: number; exp?: number } {
-    return jwt.verify(token, this.refreshSecret) as AccessTokenPayload & {
-      iat?: number;
-      exp?: number;
-    };
+  ): AccessTokenPayload {
+    const payload = jwt.verify(token, this.refreshSecret) as AccessTokenPayload;
+    if (payload.type !== 'refresh' || !payload.userId || !payload.sessionId) throw new Error('Invalid refresh token');
+    return payload;
   }
 }

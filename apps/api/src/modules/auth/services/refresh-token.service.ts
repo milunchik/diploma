@@ -1,4 +1,5 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { createHash } from 'node:crypto';
 import { RefreshReqDto } from '../dtos/req/refresh.req.dto';
 import { TokenPort } from '../../../shared/domain/ports/token.port';
 import { SessionRepository } from '../repositories/session.repository';
@@ -12,29 +13,34 @@ export class RefreshTokenService {
   ) {}
 
   async execute(dto: RefreshReqDto): Promise<TokenPair> {
-    const session = await this.sessionRepository.findByRefreshToken(
-      dto.refreshToken,
-    );
-    if (!session)
-      throw new UnauthorizedException('Session not found or revoked');
+    if (!dto.refreshToken) throw new UnauthorizedException('Invalid refresh token');
+    let payload;
+    try { payload = this.tokenPort.verifyRefreshToken(dto.refreshToken); }
+    catch { throw new UnauthorizedException('Invalid refresh token'); }
 
-    if (
-      session.refreshTokenExpiresAt &&
-      session.refreshTokenExpiresAt < new Date()
-    ) {
-      await this.sessionRepository.deleteById(session.id);
-      throw new UnauthorizedException('Refresh token expired');
+    const hash = createHash('sha256').update(dto.refreshToken).digest('hex');
+    const session = await this.sessionRepository.findByRefreshToken(hash);
+    if (!session) throw new UnauthorizedException('Invalid refresh token');
+    if (session.revokedAt) {
+      await this.sessionRepository.revokeFamily(session.familyId);
+      throw new UnauthorizedException('Refresh token reuse detected');
+    }
+    if (session.userId !== payload.userId || session.expiresAt < new Date()) {
+      throw new UnauthorizedException('Invalid refresh token');
     }
 
-    const payload = this.tokenPort.verifyRefreshToken(dto.refreshToken);
-    const tokens = this.tokenPort.generateTokenPair(payload);
+    const tokens = this.tokenPort.generateTokenPair({ userId: payload.userId, sessionId: payload.sessionId });
 
-    await this.sessionRepository.update(session.id, {
-      refreshToken: tokens.refreshToken,
-      accessToken: tokens.accessToken,
-      accessTokenExpiresAt: tokens.accessTokenExpiresAt,
+    const rotated = await this.sessionRepository.rotate(session.id, session.familyId, {
+      userId: session.userId,
+      refreshToken: createHash('sha256').update(tokens.refreshToken).digest('hex'),
       refreshTokenExpiresAt: tokens.refreshTokenExpiresAt,
+      familyId: session.familyId,
     });
+    if (!rotated) {
+      await this.sessionRepository.revokeFamily(session.familyId);
+      throw new UnauthorizedException('Refresh token reuse detected');
+    }
 
     return tokens;
   }

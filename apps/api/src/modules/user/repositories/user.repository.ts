@@ -1,4 +1,5 @@
 import { UserRole } from '../../../shared/domain/types/user-role.type';
+import type { UserStatus } from '@prisma/client';
 
 export type { UserRole };
 
@@ -6,9 +7,10 @@ export class UserEntity {
   constructor(
     public readonly id: number,
     public readonly email: string,
-    public readonly password: string,
+    public readonly passwordHash: string,
     public readonly name: string,
     public readonly role: UserRole,
+    public readonly status: UserStatus,
     public readonly createdAt: Date,
     public readonly updatedAt: Date,
   ) {}
@@ -16,14 +18,14 @@ export class UserEntity {
 
 export interface CreateUserData {
   email: string;
-  password: string;
+  passwordHash: string;
   name: string;
   role: UserRole;
 }
 
 export interface UpdateUserData {
   email?: string;
-  password?: string;
+  passwordHash?: string;
   name?: string;
   role?: UserRole;
 }

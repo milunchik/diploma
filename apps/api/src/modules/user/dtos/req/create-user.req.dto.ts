@@ -7,7 +7,7 @@ import {
   Matches,
 } from 'class-validator';
 import { REGEX } from '../../../../shared/constants';
-import type { UserRole } from '../../repositories/user.repository';
+import type { Role } from '@prisma/client';
 
 export class CreateUserReqDto {
   @ApiProperty({ example: 'user@example.com' })
@@ -30,8 +30,8 @@ export class CreateUserReqDto {
   @IsString()
   name!: string;
 
-  @ApiProperty({ example: 'user', enum: ['admin', 'user'] })
+  @ApiProperty({ example: 'buyer', enum: ['admin', 'seller', 'buyer'] })
   @IsNotEmpty()
-  @IsEnum(['admin', 'user'] as const)
-  role!: UserRole;
+  @IsEnum(['admin', 'seller', 'buyer'] as const)
+  role!: Role;
 }

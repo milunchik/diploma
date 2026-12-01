@@ -5,8 +5,8 @@ import { SessionRepository } from '../repositories/session.repository';
 export class LogoutService {
   constructor(private readonly sessionRepository: SessionRepository) {}
 
-  async execute(userId: number): Promise<{ message: string }> {
-    await this.sessionRepository.deleteAllByUserId(userId);
+  async execute(sessionId: string): Promise<{ message: string }> {
+    await this.sessionRepository.revokeFamily(sessionId);
     return { message: 'Successfully logged out' };
   }
 }
