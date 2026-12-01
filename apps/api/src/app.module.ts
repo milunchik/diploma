@@ -24,6 +24,7 @@ import {
   OfferModule,
   UserPreferencesModule,
   ProfileModule,
+  CategoryModule,
   StoreModule,
   UserModule,
 } from './modules';
@@ -54,6 +55,7 @@ import { APP_GUARD } from '@nestjs/core';
     OfferModule,
     UserPreferencesModule,
     ProfileModule,
+    CategoryModule,
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 60 }]),
   ],
   controllers: [AppController],

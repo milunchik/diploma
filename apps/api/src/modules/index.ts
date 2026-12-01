@@ -12,3 +12,5 @@ export * from './order';
 export * from './review';
 export * from './offer';
 export * from './user-preferences';
+export * from './profile';
+export * from './category';
