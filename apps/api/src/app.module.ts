@@ -10,7 +10,7 @@ import {
 } from './infrastructure';
 import { SecurityModule } from './shared/security';
 import { SharedModule } from './shared/shared.module';
-import { AuthModule, StoreModule, UserModule } from './modules';
+import { AuthModule, ProductModule, StoreModule, UserModule } from './modules';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { APP_GUARD } from '@nestjs/core';
 
@@ -26,6 +26,7 @@ import { APP_GUARD } from '@nestjs/core';
     UserModule,
     AuthModule,
     StoreModule,
+    ProductModule,
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 60 }]),
   ],
   controllers: [AppController],
