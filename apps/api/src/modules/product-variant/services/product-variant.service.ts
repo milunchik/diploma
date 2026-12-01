@@ -45,7 +45,8 @@ export class ProductVariantService {
   async update(id: number, ownerId: number, dto: UpdateProductVariantReqDto) {
     await this.findOne(id, ownerId);
     try {
-      const current = await this.findOne(id, ownerId);
+      await this.findOne(id, ownerId);
+      const currentInventory = await this.inventoryService.findForVariant(id, ownerId);
       const { stock, ...variantData } = {
         ...(dto.sku === undefined ? {} : { sku: dto.sku.trim() }),
         ...(dto.options === undefined ? {} : { options: dto.options }),
@@ -58,7 +59,7 @@ export class ProductVariantService {
       await this.productVariantRepository.updateForOwner(id, ownerId, variantData);
 
       if (stock !== undefined) {
-        const currentQuantity = current.inventory?.quantity ?? 0;
+        const currentQuantity = currentInventory.quantity;
         const change = stock - currentQuantity;
         if (change !== 0) {
           await this.inventoryService.adjust(id, ownerId, {
